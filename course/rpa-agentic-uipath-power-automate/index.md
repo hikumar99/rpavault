@@ -18,7 +18,7 @@ chips:
   - "⏱ 45 Days"
   - "🎓 33 Live Classes"
   - "💻 Live Online · Weekday Mornings"
-hero_image: "/assets/images/courses/rpa-agentic-uipath-power-automate.svg"
+hero_image: "/assets/images/courses/rpa-agentic-uipath-power-automate.webp"
 hero_stats:
   - val: "6,000+"
     label: "Learners trained"

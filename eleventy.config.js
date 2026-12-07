@@ -5,7 +5,7 @@ const pluginRss = require("@11ty/eleventy-plugin-rss").rssPlugin || require("@11
 
 module.exports = function(eleventyConfig) {
   eleventyConfig.addPlugin(pluginRss);
-  // Ensure all course webp images have JPG & PNG Open Graph versions for WhatsApp & social sharing
+  // Ensure all course webp images have JPG Open Graph versions for WhatsApp & social sharing
   eleventyConfig.on("eleventy.before", async () => {
     try {
       const coursesDir = path.join(__dirname, "assets", "images", "courses");
@@ -15,16 +15,10 @@ module.exports = function(eleventyConfig) {
           const baseName = path.basename(file, ".webp");
           const srcPath = path.join(coursesDir, file);
           const jpgPath = path.join(coursesDir, `${baseName}.jpg`);
-          const pngPath = path.join(coursesDir, `${baseName}.png`);
 
           if (!fs.existsSync(jpgPath)) {
             try {
               execSync(`sips -s format jpeg -s formatOptions 85 "${srcPath}" --out "${jpgPath}"`, { stdio: "ignore" });
-            } catch (e) {}
-          }
-          if (!fs.existsSync(pngPath)) {
-            try {
-              execSync(`sips -s format png "${srcPath}" --out "${pngPath}"`, { stdio: "ignore" });
             } catch (e) {}
           }
         }
@@ -40,7 +34,11 @@ module.exports = function(eleventyConfig) {
   eleventyConfig.addPassthroughCopy("_redirects");
   eleventyConfig.addPassthroughCopy("_headers");
   eleventyConfig.addPassthroughCopy("robots.txt");
-  eleventyConfig.addPassthroughCopy("admin");
+  eleventyConfig.addPassthroughCopy({
+    "assets/images/favicon.ico": "favicon.ico",
+    "admin/index.html": "admin/index.html",
+    "admin/config.yml": "admin/config.yml"
+  });
   eleventyConfig.addPassthroughCopy({
     "chatbot/widget.js": "chatbot/widget.js",
     "chatbot/widget.css": "chatbot/widget.css"

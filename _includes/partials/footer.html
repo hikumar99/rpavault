@@ -158,9 +158,8 @@
     .footer-social {
       justify-content: center !important;
     }
-    .footer-col:last-child > a,
     .footer-col:last-child h3 {
-      display: none !important;
+      margin-bottom: 0.75rem !important;
     }
     .footer-desc-extended {
       display: none !important;
@@ -231,7 +230,7 @@
   </div>
   
   <div class="container footer-bottom">
-    <p>© 2026 {{ settings.header.brand_name }}. All rights reserved.</p>
+    <p>&copy; <span data-current-year>{{ build.year }}</span> {{ settings.header.brand_name }}. All rights reserved.</p>
     <p>Consultancy · Staffing · Enterprise Automation · IT Trainings</p>
   </div>
 </footer>

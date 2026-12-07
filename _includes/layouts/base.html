@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{% set pageTitle = seo_title | default(title) | default("RPAVault — Consultancy, Staffing & Enterprise Automation") %}
+{% set baseTitle = seo_title | default(title) | default("RPAVault — Consultancy, Staffing & Enterprise Automation") %}
+{% if pagination and pagination.pageNumber is defined and pagination.pageNumber > 0 and not pagination.data[0].slug %}
+  {% set pageTitle = baseTitle + " — Page " + (pagination.pageNumber + 1) %}
+{% else %}
+  {% set pageTitle = baseTitle %}
+{% endif %}
 {% set pageDesc = seo_description | default(description) | default("RPAVault is a consultancy, staffing, and enterprise automation partner in Hyderabad. We place skilled professionals in corporate teams, build RPA and AI-agent automations, and deliver training across all major IT courses.") %}
 {% set rawShareImage = og_image | default(image) | default(featured_image) | default(card_image) %}
 {% if not rawShareImage and course_slug %}
@@ -13,7 +18,7 @@
   {% set rawShareImage = "/assets/images/og-image.jpg" %}
 {% endif %}
 {# Convert any .webp or .svg image to .jpg for WhatsApp & social Open Graph crawlers #}
-{% set shareImage = rawShareImage | replace('.webp', '.jpg') | replace('.svg', '.png') %}
+{% set shareImage = rawShareImage | replace('.webp', '.jpg') | replace('.svg', '.jpg') %}
 {% if shareImage.indexOf('http') == 0 %}
   {% set absoluteShareImage = shareImage %}
 {% elif shareImage.slice(0, 1) == '/' %}
@@ -56,7 +61,9 @@
 <meta name="twitter:title" content="{{ pageTitle }}">
 <meta name="twitter:description" content="{{ pageDesc }}">
 <meta name="twitter:image" content="{{ absoluteShareImage }}">
-<link rel="icon" type="image/png" href="/assets/images/favicon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/images/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/images/favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,600;1,700&family=Sora:wght@600;700;800&display=swap">

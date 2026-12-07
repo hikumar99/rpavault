@@ -540,7 +540,7 @@
     .rpv-modal-card .form-field input,
     .rpv-modal-card .form-field select,
     .rpv-modal-card .form-field textarea,
-    input, select, textarea {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
       padding: 0.65rem 0.85rem !important;
       font-size: 16px !important;
       border-radius: 10px !important;

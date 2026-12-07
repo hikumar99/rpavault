@@ -2925,7 +2925,7 @@ permalink: /join-live/
       <div class="form-group">
         <div>
           <label class="field-label" for="studentEmail">Registered Email ID *</label>
-          <input class="field-input" type="email" id="studentEmail" placeholder="e.g. name@example.com" required autocomplete="email">
+          <input class="field-input" type="email" id="studentEmail" placeholder="Enter your registered email" required autocomplete="email">
         </div>
         <button type="submit" class="btn-join" id="submitBtn">
           <span>Join Meeting Now &rarr;</span>
@@ -3048,7 +3048,7 @@ permalink: /join-live/
           <div class="vault-spinner"></div>
           <span>Loading Explore Vault...</span>
         </div>
-        <iframe id="vaultModalIframe" class="vault-modal-iframe" src="" loading="lazy" allow="clipboard-write"></iframe>
+        <iframe id="vaultModalIframe" class="vault-modal-iframe" title="Explore The Vault" loading="lazy" allow="clipboard-write"></iframe>
       </div>
     </div>
   </div>
@@ -3186,7 +3186,7 @@ permalink: /join-live/
           
           <div class="job-modal-email-row">
             <div class="job-modal-email-display">
-              <span class="job-modal-email-text" id="jobModalEmailLink">email@example.com</span>
+              <span class="job-modal-email-text" id="jobModalEmailLink">Not listed</span>
             </div>
             <div class="job-modal-email-actions">
               <button type="button" class="job-modal-copy-btn" id="jobModalCopyBtn" onclick="copyModalEmail(this)" title="Copy email address">
@@ -3285,11 +3285,21 @@ permalink: /join-live/
       </div>
     </div>
 
+    <!-- Inline Status & Action Confirmation Bar -->
+    <div id="dashStatusNotice" role="status" aria-live="polite" style="display:none; margin-bottom: 1rem; padding: 12px 16px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 0.9rem; color: #0f172a; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;"></div>
+
     <!-- Dashboard Loading State Indicator -->
     <div class="dash-loading-state" id="dashLoadingState" style="display: none;">
       <div class="dash-loading-spinner"></div>
       <div class="dash-loading-title">Loading Attendance &amp; Batch Data...</div>
       <div class="dash-loading-subtitle">Fetching latest session attendance records from Google Sheet</div>
+    </div>
+
+    <!-- Dashboard Empty / Error State -->
+    <div id="dashErrorState" role="alert" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 14px; padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;">
+      <div style="font-weight: 800; color: #991b1b; font-size: 1rem; margin-bottom: 0.4rem;">Unable to load live attendance dashboard</div>
+      <p style="margin: 0 0 1rem; font-size: 0.88rem; color: #7f1d1d;">Could not retrieve batch records right now. Please check your internet connection and try again.</p>
+      <button type="button" class="dash-switch-btn" onclick="unlockAndLoadDashboard()">Retry Dashboard Sync</button>
     </div>
 
     <div id="dashMainContent">
@@ -3532,7 +3542,6 @@ permalink: /join-live/
     loadServerFrozenBatches();
     initJoinForm();
     initDashboardToggleAndForm();
-    initSearch();
     initExploreVaultPopup();
     initDailyJobsDashboard();
   });
@@ -3746,7 +3755,6 @@ permalink: /join-live/
           errorMsg.style.display = 'block';
         }
       } catch (err) {
-        console.error('Join error:', err);
         errorMsg.textContent = 'Unable to verify. Please check your connection or contact support.';
         errorMsg.style.display = 'block';
       } finally {
@@ -3892,7 +3900,6 @@ permalink: /join-live/
         }
       } catch (err) {
         clearTimeout(timeoutId);
-        console.error('Dashboard unlock error:', err);
         if (err.name === 'AbortError') {
           dashErrorMsg.textContent = 'Request timed out. Please check your connection and try again.';
         } else {
@@ -4091,7 +4098,6 @@ permalink: /join-live/
       renderCategoryChips(allJobsList);
       filterAndRenderJobs();
     } catch (err) {
-      console.error('Jobs feed fetch error:', err);
       if (loadingBox) {
         loadingBox.innerHTML = `
           <div style="color: #dc2626; font-weight: 700; margin-bottom: 0.6rem;">
@@ -4636,7 +4642,7 @@ permalink: /join-live/
       document.execCommand('copy');
       if (callback) callback();
     } catch (e) {
-      console.error('Fallback copy error:', e);
+      // Clipboard copy unsupported in this browser context
     }
     document.body.removeChild(ta);
   }
@@ -5107,10 +5113,58 @@ permalink: /join-live/
           }
         }
       } catch (err) {
-        alert("Invalid JSON file. Please choose a valid attendance snapshot JSON file.");
+        const statusBox = document.getElementById('freezeModalStatus');
+        if (statusBox) {
+          statusBox.className = 'freeze-status-box error';
+          statusBox.textContent = 'Invalid JSON file. Please choose a valid attendance snapshot JSON file.';
+          statusBox.style.display = 'block';
+        }
       }
     };
     reader.readAsText(file);
+  }
+
+  function showDashStatusNotice(message, tone, onConfirm) {
+    const box = document.getElementById('dashStatusNotice');
+    if (!box) return;
+    const styles = tone === 'error'
+      ? { bg: '#fef2f2', bd: '#fecaca', fg: '#991b1b' }
+      : tone === 'warn'
+        ? { bg: '#fffbeb', bd: '#fde68a', fg: '#92400e' }
+        : { bg: '#ecfdf5', bd: '#bbf7d0', fg: '#166534' };
+    box.style.background = styles.bg;
+    box.style.borderColor = styles.bd;
+    box.style.color = styles.fg;
+    box.style.display = 'flex';
+    box.textContent = '';
+    const msgSpan = document.createElement('span');
+    msgSpan.style.fontWeight = '700';
+    msgSpan.textContent = message;
+    box.appendChild(msgSpan);
+    if (typeof onConfirm === 'function') {
+      const wrap = document.createElement('span');
+      wrap.style.cssText = 'display:inline-flex;gap:8px;';
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.textContent = 'Confirm Unfreeze';
+      okBtn.style.cssText = 'padding:6px 12px;border:none;border-radius:8px;background:#b45309;color:#fff;font-weight:700;cursor:pointer;';
+      okBtn.addEventListener('click', () => { box.style.display = 'none'; onConfirm(); });
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.style.cssText = 'padding:6px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-weight:600;cursor:pointer;';
+      cancelBtn.addEventListener('click', () => { box.style.display = 'none'; });
+      wrap.appendChild(okBtn);
+      wrap.appendChild(cancelBtn);
+      box.appendChild(wrap);
+    } else {
+      const dismissBtn = document.createElement('button');
+      dismissBtn.type = 'button';
+      dismissBtn.textContent = 'Dismiss';
+      dismissBtn.style.cssText = 'padding:4px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font-weight:600;cursor:pointer;';
+      dismissBtn.addEventListener('click', () => { box.style.display = 'none'; });
+      box.appendChild(dismissBtn);
+    }
   }
 
   function downloadFreezeJsonBackup() {
@@ -5125,7 +5179,7 @@ permalink: /join-live/
       downloadAnchor.click();
       downloadAnchor.remove();
     } catch (e) {
-      console.warn('Download error:', e);
+      showDashStatusNotice('Unable to generate JSON backup download.', 'error');
     }
   }
 
@@ -5195,7 +5249,7 @@ permalink: /join-live/
         setTimeout(() => {
           closeFreezeModal();
           onDashBatchChange();
-          alert(`Batch "${freezeModalTarget.batch}" is now permanently frozen on the website!`);
+          showDashStatusNotice(`Batch "${freezeModalTarget.batch}" is now permanently frozen on the website!`, 'success');
         }, 1400);
 
       } else {
@@ -5219,7 +5273,7 @@ permalink: /join-live/
 
   function handleFreezeBatchClick() {
     if (!currentUserIsAdmin) {
-      alert("Only instructors and admins can freeze or unfreeze batch records.");
+      showDashStatusNotice("Only instructors and admins can freeze or unfreeze batch records.", "error");
       return;
     }
 
@@ -5234,14 +5288,13 @@ permalink: /join-live/
       // Open the popup modal asking for file upload (or active data) and commit confirmation
       openFreezeModal('RPA Vault', batchName, batchKey);
     } else {
-      const confirmUnfreeze = confirm(`Unfreeze Batch: Do you want to unfreeze "${batchName}" and return to live sync mode?`);
-      if (!confirmUnfreeze) return;
-
-      delete store[batchKey];
-      delete serverFrozenBatchesStore[batchKey];
-      localStorage.setItem('rpv_frozen_batches', JSON.stringify(store));
-      onDashBatchChange();
-      alert(`Batch "${batchName}" has been unfrozen and returned to live sync mode.`);
+      showDashStatusNotice(`Unfreeze batch "${batchName}" and return to live sync mode?`, 'warn', () => {
+        delete store[batchKey];
+        delete serverFrozenBatchesStore[batchKey];
+        localStorage.setItem('rpv_frozen_batches', JSON.stringify(store));
+        onDashBatchChange();
+        showDashStatusNotice(`Batch "${batchName}" has been unfrozen and returned to live sync mode.`, 'success');
+      });
     }
   }
 
@@ -5307,12 +5360,15 @@ permalink: /join-live/
     // 2. Fetch fresh live data from Google Apps Script (generous 40s timeout)
     const getAbort = new AbortController();
     const getTimeout = setTimeout(() => getAbort.abort(), 40000);
+    const errorState = document.getElementById('dashErrorState');
+    if (errorState) errorState.style.display = 'none';
 
     try {
       const res = await fetch(GOOGLE_APPS_SCRIPT_URL + '?action=getDashboard', {
         signal: getAbort.signal
       });
       clearTimeout(getTimeout);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       
       if (data && data.students && data.students.length > 0) {
@@ -5327,7 +5383,6 @@ permalink: /join-live/
       }
     } catch (err) {
       clearTimeout(getTimeout);
-      console.warn('Dashboard fetch error:', err);
       // Fallback: if we haven't rendered yet but have in-memory data
       if (!renderedFromCache && currentDashboardData && currentDashboardData.students) {
         initCourseAndBatchDropdowns(currentDashboardData);
@@ -5335,7 +5390,9 @@ permalink: /join-live/
       }
     } finally {
       if (loadingState) loadingState.style.display = 'none';
-      if (mainContent) mainContent.style.display = 'block';
+      const hasReadyData = renderedFromCache || !!(currentDashboardData && currentDashboardData.students && currentDashboardData.students.length > 0);
+      if (mainContent) mainContent.style.display = hasReadyData ? 'block' : 'none';
+      if (errorState) errorState.style.display = hasReadyData ? 'none' : 'block';
     }
   }
 

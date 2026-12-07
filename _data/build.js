@@ -1,5 +1,7 @@
-module.exports = function() {
+module.exports = function () {
+  const now = new Date();
   return {
-    timestamp: Date.now()
+    timestamp: now.getTime(),
+    year: now.getFullYear()
   };
 };

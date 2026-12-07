@@ -12,7 +12,7 @@ const servicesTrigger=document.querySelector('[data-services-trigger]');
 navToggle?.addEventListener('click',()=>{const open=siteNav.classList.toggle('is-open');navToggle.setAttribute('aria-expanded',String(open));document.body.classList.toggle('nav-open',open);});
 servicesTrigger?.addEventListener('click',(event)=>{event.preventDefault();services.classList.toggle('is-open');servicesTrigger.setAttribute('aria-expanded',String(services.classList.contains('is-open')));});
 document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));
-const yearTarget=document.querySelector('[data-current-year]'); if(yearTarget){yearTarget.textContent=new Date().getFullYear();}
+document.querySelectorAll('[data-current-year]').forEach(el=>{el.textContent=new Date().getFullYear();});
 const closeNav=()=>{if(siteNav&&siteNav.classList.contains('is-open')){siteNav.classList.remove('is-open');navToggle?.setAttribute('aria-expanded','false');document.body.classList.remove('nav-open');}services?.classList.remove('is-open');servicesTrigger?.setAttribute('aria-expanded','false');};
 document.addEventListener('click',(e)=>{if(services&&services.classList.contains('is-open')&&!services.contains(e.target)){services.classList.remove('is-open');servicesTrigger?.setAttribute('aria-expanded','false');}
 if(siteNav&&siteNav.classList.contains('is-open')&&!siteNav.contains(e.target)&&!navToggle.contains(e.target)){closeNav();}});
@@ -20,9 +20,9 @@ document.addEventListener('keydown',(e)=>{
   if(e.key==='Escape'){
     closeNav();closeModal();closeConsultingModal();closeDiscoveryModal();closeCollegeModal();closeCorporateModal();closeGuidanceModal();closeSyllabusModal();
   } else if(e.key==='Tab'){
-    const activeModal=document.querySelector('.rpv-modal.is-open');
+    const activeModal=document.querySelector('.rpv-modal.is-open, .modal-overlay.open, .qz-overlay.open, .vault-modal-overlay.is-active');
     if(activeModal){
-      const focusables=activeModal.querySelectorAll('a[href], button:not([disabled]), textarea:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      const focusables=Array.from(activeModal.querySelectorAll('a[href], button:not([disabled]), textarea:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
       if(focusables.length>0){
         const first=focusables[0];
         const last=focusables[focusables.length-1];
@@ -50,18 +50,39 @@ if(window.innerWidth <= 980){
   revealEls.forEach((el,i)=>{el.style.transitionDelay=((i%3)*90)+'ms';io.observe(el);});
 }else{revealEls.forEach((el)=>el.classList.add('is-visible'));}
 
+function resetModalFormState(modalEl){
+  if(!modalEl) return;
+  const f = modalEl.querySelector('form.js-lead-form');
+  if(!f) return;
+  const successEl = f.querySelector('.form-success-state');
+  if(successEl){
+    successEl.remove();
+    Array.from(f.children).forEach(ch => { ch.hidden = false; });
+    f.reset();
+    const conditional = f.querySelector('[data-course-conditional]');
+    if(conditional) conditional.style.setProperty('display', 'none', 'important');
+  }
+  const errEl = f.querySelector('.form-submit-error');
+  if(errEl) errEl.remove();
+  const submitBtn = f.querySelector('button[type="submit"]');
+  if(submitBtn && submitBtn.dataset.originalHtml){
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = submitBtn.dataset.originalHtml;
+  }
+}
+
 /* ---------- Callback modal ---------- */
 const modal=document.querySelector('[data-callback-modal]');
 let lastFocus=null;
-function openModal(){if(!modal)return;lastFocus=document.activeElement;modal.classList.add('is-open');document.body.classList.add('modal-open');const first=modal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openModal(){if(!modal)return;resetModalFormState(modal);lastFocus=document.activeElement;modal.classList.add('is-open');document.body.classList.add('modal-open');const first=modal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeModal(){if(!modal||!modal.classList.contains('is-open'))return;modal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenCallback=openModal;
-document.querySelectorAll('[data-open-callback]').forEach(el=>{el.addEventListener('click',(e)=>{if(modal){e.preventDefault();closeNav();const defaultVal=el.getAttribute('data-select');if(defaultVal){const selectEl=modal.querySelector('select[name="topic"]');if(selectEl){selectEl.value=defaultVal;selectEl.dispatchEvent(new Event('change'));}}openModal();}});});
+document.querySelectorAll('[data-open-callback]').forEach(el=>{el.addEventListener('click',(e)=>{if(modal){e.preventDefault();closeNav();resetModalFormState(modal);const defaultVal=el.getAttribute('data-select');if(defaultVal){const selectEl=modal.querySelector('select[name="topic"]');if(selectEl){selectEl.value=defaultVal;selectEl.dispatchEvent(new Event('change'));}}openModal();}});});
 modal?.addEventListener('click',(e)=>{if(e.target===modal||e.target.closest('[data-close-modal]')){closeModal();}});
 
 /* ---------- Consulting modal ---------- */
 const cModal=document.querySelector('[data-consulting-modal]');
-function openConsultingModal(){if(!cModal)return;lastFocus=document.activeElement;cModal.classList.add('is-open');document.body.classList.add('modal-open');const first=cModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openConsultingModal(){if(!cModal)return;resetModalFormState(cModal);lastFocus=document.activeElement;cModal.classList.add('is-open');document.body.classList.add('modal-open');const first=cModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeConsultingModal(){if(!cModal||!cModal.classList.contains('is-open'))return;cModal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenConsulting=openConsultingModal;
 document.querySelectorAll('[data-open-consulting]').forEach(el=>{el.addEventListener('click',(e)=>{if(cModal){e.preventDefault();closeNav();openConsultingModal();}});});
@@ -69,7 +90,7 @@ cModal?.addEventListener('click',(e)=>{if(e.target===cModal||e.target.closest('[
 
 /* ---------- Discovery modal ---------- */
 const dModal=document.querySelector('[data-discovery-modal]');
-function openDiscoveryModal(){if(!dModal)return;lastFocus=document.activeElement;dModal.classList.add('is-open');document.body.classList.add('modal-open');const first=dModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openDiscoveryModal(){if(!dModal)return;resetModalFormState(dModal);lastFocus=document.activeElement;dModal.classList.add('is-open');document.body.classList.add('modal-open');const first=dModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeDiscoveryModal(){if(!dModal||!dModal.classList.contains('is-open'))return;dModal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenDiscovery=openDiscoveryModal;
 document.querySelectorAll('[data-open-discovery]').forEach(el=>{el.addEventListener('click',(e)=>{if(dModal){e.preventDefault();closeNav();openDiscoveryModal();}});});
@@ -77,7 +98,7 @@ dModal?.addEventListener('click',(e)=>{if(e.target===dModal||e.target.closest('[
 
 /* ---------- College modal ---------- */
 const colModal=document.querySelector('[data-college-modal]');
-function openCollegeModal(){if(!colModal)return;lastFocus=document.activeElement;colModal.classList.add('is-open');document.body.classList.add('modal-open');const first=colModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openCollegeModal(){if(!colModal)return;resetModalFormState(colModal);lastFocus=document.activeElement;colModal.classList.add('is-open');document.body.classList.add('modal-open');const first=colModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeCollegeModal(){if(!colModal||!colModal.classList.contains('is-open'))return;colModal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenCollege=openCollegeModal;
 document.querySelectorAll('[data-open-college]').forEach(el=>{el.addEventListener('click',(e)=>{if(colModal){e.preventDefault();closeNav();openCollegeModal();}});});
@@ -85,7 +106,7 @@ colModal?.addEventListener('click',(e)=>{if(e.target===colModal||e.target.closes
 
 /* ---------- Corporate modal ---------- */
 const corpModal=document.querySelector('[data-corporate-modal]');
-function openCorporateModal(){if(!corpModal)return;lastFocus=document.activeElement;corpModal.classList.add('is-open');document.body.classList.add('modal-open');const first=corpModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openCorporateModal(){if(!corpModal)return;resetModalFormState(corpModal);lastFocus=document.activeElement;corpModal.classList.add('is-open');document.body.classList.add('modal-open');const first=corpModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeCorporateModal(){if(!corpModal||!corpModal.classList.contains('is-open'))return;corpModal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenCorporate=openCorporateModal;
 document.querySelectorAll('[data-open-corporate]').forEach(el=>{el.addEventListener('click',(e)=>{if(corpModal){e.preventDefault();closeNav();openCorporateModal();}});});
@@ -93,7 +114,7 @@ corpModal?.addEventListener('click',(e)=>{if(e.target===corpModal||e.target.clos
 
 /* ---------- Guidance modal ---------- */
 const gModal=document.querySelector('[data-guidance-modal]');
-function openGuidanceModal(){if(!gModal)return;lastFocus=document.activeElement;gModal.classList.add('is-open');document.body.classList.add('modal-open');const first=gModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
+function openGuidanceModal(){if(!gModal)return;resetModalFormState(gModal);lastFocus=document.activeElement;gModal.classList.add('is-open');document.body.classList.add('modal-open');const first=gModal.querySelector('input[name="name"]');setTimeout(()=>first?.focus(),60);}
 function closeGuidanceModal(){if(!gModal||!gModal.classList.contains('is-open'))return;gModal.classList.remove('is-open');document.body.classList.remove('modal-open');lastFocus?.focus();}
 window.rpvOpenGuidance=openGuidanceModal;
 document.querySelectorAll('[data-open-guidance]').forEach(el=>{el.addEventListener('click',(e)=>{if(gModal){e.preventDefault();closeNav();openGuidanceModal();}});});
@@ -103,18 +124,17 @@ gModal?.addEventListener('click',(e)=>{if(e.target===gModal||e.target.closest('[
 const sModal=document.querySelector('[data-syllabus-modal]');
 function openSyllabusModal(pdfUrl, courseName){
   if(!sModal)return;
+  resetModalFormState(sModal);
   lastFocus=document.activeElement;
-  if(pdfUrl){
-    const sForm=sModal.querySelector('form.syllabus-lead-form');
-    if(sForm) sForm.setAttribute('data-pdf-url', pdfUrl);
-  }
+  const sForm=sModal.querySelector('form.syllabus-lead-form');
+  if(sForm) sForm.setAttribute('data-pdf-url', pdfUrl || '');
   if(courseName){
     const cInput=sModal.querySelector('input[name="course_interest"]') || sModal.querySelector('input[name="course_name"]');
     if(cInput) cInput.value=courseName;
     const sInput=sModal.querySelector('input[name="_subject"]');
-    if(sInput) sInput.value='Syllabus Download Request — ' + courseName + ' — RPAVault';
+    if(sInput) sInput.value='Syllabus Request — ' + courseName + ' — RPAVault';
     const h2=sModal.querySelector('h2');
-    if(h2) h2.textContent='Download ' + courseName + ' Syllabus';
+    if(h2) h2.textContent=(pdfUrl ? 'Download ' : 'Request ') + courseName + ' Syllabus';
   }
   sModal.classList.add('is-open');
   document.body.classList.add('modal-open');
@@ -394,11 +414,11 @@ sModal?.addEventListener('click',(e)=>{if(e.target===sModal||e.target.closest('[
                   'Content-Type': 'text/plain'
                 },
                 body: JSON.stringify(enriched)
-              }).catch(err => console.warn("Background webhook auto-dispatch failed:", err));
+              }).catch(() => {});
             }
           }
         } catch (err) {
-          console.warn("FormSubmit fetch enrichment failed:", err);
+          // Ignore enrichment failures cleanly without blocking submission
         }
       }
     }
@@ -443,7 +463,7 @@ sModal?.addEventListener('click',(e)=>{if(e.target===sModal||e.target.closest('[
 
       setField(form,'source_page',pagePath);
       setField(form,'source_page_title',pageTitle);
-      if(courseSlug){setField(form,'course_page','https://rpavault.com/'+courseSlug+'.html');}
+      if(courseSlug){setField(form,'course_page','https://rpavault.com/course/'+courseSlug+'/');}
       setField(form,'referrer',document.referrer||'direct');
       setField(form,'browser',browserInfo());
       setField(form,'screen',screen.width+'x'+screen.height);
@@ -581,7 +601,12 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
     e.preventDefault();
     
     const submitBtn = form.querySelector('button[type="submit"]');
-    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : 'Submit';
+    const originalBtnHtml = submitBtn ? (submitBtn.dataset.originalHtml || submitBtn.innerHTML) : 'Submit';
+    if (submitBtn && !submitBtn.dataset.originalHtml) {
+      submitBtn.dataset.originalHtml = originalBtnHtml;
+    }
+    const existingErr = form.querySelector('.form-submit-error');
+    if (existingErr) existingErr.remove();
     
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -674,7 +699,7 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
             'Content-Type': 'text/plain' // Simple request Content-Type to bypass preflight OPTIONS check
           },
           body: JSON.stringify(data)
-        }).catch(err => console.warn("Background webhook submission failed:", err));
+        }).catch(() => {});
       }
 
       // 2. Submit to FormSubmit (as JSON to avoid CORS redirects)
@@ -717,7 +742,21 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
         }
       } catch (_) {}
 
-      const pdfUrl = form.getAttribute('data-pdf-url');
+      const pdfUrl = (form.getAttribute('data-pdf-url') || '').trim();
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+
+      const prevSuccess = form.querySelector('.form-success-state');
+      if (prevSuccess) prevSuccess.remove();
+      Array.from(form.children).forEach(ch => { ch.hidden = true; });
+
+      const successBox = document.createElement('div');
+      successBox.className = 'form-success-state';
+      successBox.setAttribute('role', 'status');
+      successBox.setAttribute('aria-live', 'polite');
+
       if (pdfUrl) {
         try {
           const dlLink = document.createElement('a');
@@ -730,7 +769,7 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
           dlLink.remove();
         } catch(_) {}
 
-        form.innerHTML = `
+        successBox.innerHTML = `
           <div style="text-align: center; padding: 2rem 1.2rem; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
             <div style="width: 56px; height: 56px; background: #e6f9f0; color: #10b981; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 1.2rem auto; box-shadow: 0 4px 10px rgba(16,185,129,0.15);">
               <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -739,25 +778,29 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
             <p style="font-size: 0.92rem; color: var(--ink-soft); line-height: 1.5; margin: 0 0 1.25rem 0;">
               Your download is starting now. A copy has also been sent to your <strong>WhatsApp</strong> and <strong>Email</strong>.
             </p>
-            <a href="${pdfUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:99px; text-decoration:none;">
+            <a class="btn btn-primary btn-sm js-dl-fallback" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:99px; text-decoration:none;">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
               Click here if download doesn't start
             </a>
           </div>
         `;
+        const dlAnchor = successBox.querySelector('.js-dl-fallback');
+        if (dlAnchor) dlAnchor.href = pdfUrl;
       } else {
-        form.innerHTML = `
+        const isSyllabusReq = form.classList.contains('syllabus-lead-form');
+        successBox.innerHTML = `
           <div style="text-align: center; padding: 2.5rem 1.5rem; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">
             <div style="width: 56px; height: 56px; background: #e6f9f0; color: #10b981; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 1.5rem auto; box-shadow: 0 4px 10px rgba(16,185,129,0.15);">
               <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </div>
-            <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--ink); margin: 0 0 0.75rem 0;">Request Received!</h3>
+            <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--ink); margin: 0 0 0.75rem 0;">${isSyllabusReq ? 'Syllabus Request Received!' : 'Request Received!'}</h3>
             <p style="font-size: 0.92rem; color: var(--ink-soft); line-height: 1.5; margin: 0;">
-              Thank you. Your details have been submitted securely. Our coordinator will contact you shortly.
+              ${isSyllabusReq ? 'Thank you. Our team will send the detailed curriculum document to your WhatsApp and Email shortly.' : 'Thank you. Your details have been submitted securely. Our coordinator will contact you shortly.'}
             </p>
           </div>
         `;
       }
+      form.appendChild(successBox);
 
       const parentModal = form.closest('.rpv-modal');
       if (parentModal) {
@@ -769,8 +812,16 @@ document.querySelectorAll('form.js-lead-form').forEach(form => {
         }, 4500);
       }
     } catch (err) {
-      console.error("Submit error:", err);
-      alert("Submission failed. Please check your connection and try again.");
+      let errBox = form.querySelector('.form-submit-error');
+      if (!errBox) {
+        errBox = document.createElement('div');
+        errBox.className = 'form-submit-error';
+        errBox.setAttribute('role', 'alert');
+        errBox.setAttribute('aria-live', 'assertive');
+        errBox.style.cssText = 'color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:10px 12px; font-size:0.86rem; font-weight:600; margin-top:8px;';
+        form.appendChild(errBox);
+      }
+      errBox.textContent = 'Submission failed. Please check your connection and try again, or reach us on WhatsApp (+91 9160949996).';
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalBtnHtml;

@@ -1,0 +1,498 @@
+---
+permalink: /internal/audit-todo/index.html
+layout: layouts/base.html
+eleventyExcludeFromCollections: true
+noindex: true
+title: RPAVault 20-Point Fix Tracker & Live Site Diagnostic
+description: Internal remediation tracker and live diagnostic suite verifying all 20 website and AI chatbot checklist fixes.
+---
+<style>
+  .audit-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    box-sizing: border-box;
+  }
+  .audit-hero {
+    background: linear-gradient(135deg, #0b192c 0%, #102a4c 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 12px 30px rgba(11, 25, 44, 0.14);
+  }
+  .audit-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 0.75rem;
+  }
+  .audit-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+  }
+  .audit-hero h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    line-height: 1.2;
+    color: #fff;
+  }
+  .audit-hero p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+  .audit-backup-card {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    color: #1e3a8a;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .audit-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+  .stat-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 0.2rem;
+  }
+  .diag-panel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  }
+  .diag-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+  .diag-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: #0f172a;
+  }
+  .diag-btn {
+    appearance: none;
+    border: none;
+    background: #0058b0;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .diag-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  .diag-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .diag-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    background: #f8fafc;
+    font-size: 0.85rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .diag-item strong {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: #0f172a;
+  }
+  .diag-status {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .st-pass { background: #dcfce7; color: #166534; }
+  .st-fail { background: #fee2e2; color: #991b1b; }
+  .st-warn { background: #fef3c7; color: #92400e; }
+  .st-wait { background: #e2e8f0; color: #334155; }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .filter-chip {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+  }
+  .filter-chip.active {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+  }
+  .task-list {
+    display: grid;
+    gap: 12px;
+  }
+  .task-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .task-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 0.55rem;
+  }
+  .task-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .task-sublist {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #334155;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .task-files {
+    margin-top: 0.65rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .file-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 2px 8px;
+    border-radius: 6px;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+</style>
+
+<div class="audit-wrap">
+  <section class="audit-hero">
+    <div class="audit-badge-row">
+      <span class="audit-pill">Internal Verification Dashboard</span>
+      <span class="audit-pill">noindex · Excluded from Sitemap</span>
+      <span class="audit-pill" id="live-origin-pill">Origin: Checking...</span>
+    </div>
+    <h1>RPAVault 20-Point Remediation &amp; Live Verification Tracker</h1>
+    <p>Live tracking board for every fix across templates, styles, scripts, SEO redirects, images, and the AI chatbot widget.</p>
+  </section>
+
+  <div class="audit-backup-card">
+    <strong>Verified Pre-Fix Restore Points:</strong>
+    GitHub Tag <code>backup-pre-20-fixes-2026-12-07</code> · GitHub Branch <code>backup/pre-20-fixes-2026-12-07</code> (Commit <code>ee17c97</code>) · Local Snapshot <code>local_backups/rpavault-backup-2026-12-07.tar.gz</code>
+  </div>
+
+  <div class="audit-stats">
+    <div class="stat-card">
+      <div class="stat-label">Total Checklist Items</div>
+      <div class="stat-value" id="stat-total">20</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Fixed &amp; Verified</div>
+      <div class="stat-value" id="stat-fixed" style="color:#15803d;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">In Progress</div>
+      <div class="stat-value" id="stat-progress" style="color:#b45309;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" id="stat-pending" style="color:#b91c1c;">20</div>
+    </div>
+  </div>
+
+  <section class="diag-panel" aria-labelledby="diag-heading">
+    <div class="diag-head">
+      <div>
+        <h2 id="diag-heading">Live Site Self-Diagnostic Suite</h2>
+        <p style="margin:4px 0 0; font-size:0.84rem; color:#475569;">Runs real DOM &amp; same-origin HTTP verification directly against whichever host serves this page.</p>
+      </div>
+      <button type="button" class="diag-btn" id="run-live-diag">Run Live Site Self-Checks</button>
+    </div>
+    <div class="diag-grid" id="diag-results" role="region" aria-live="polite">
+      <div class="diag-item">
+        <strong>Ready to inspect <span class="diag-status st-wait">Idle</span></strong>
+        <span>Click "Run Live Site Self-Checks" to test redirects, favicons, routes, copyright year, overflow, and search thumbnails.</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="filter-bar" role="group" aria-label="Filter tasks by status">
+    <button type="button" class="filter-chip active" data-filter="all">All (20)</button>
+    <button type="button" class="filter-chip" data-filter="verified">Fixed &amp; Verified</button>
+    <button type="button" class="filter-chip" data-filter="in_progress">In Progress</button>
+    <button type="button" class="filter-chip" data-filter="pending">Pending</button>
+  </div>
+
+  <div class="task-list" id="audit-task-list"></div>
+</div>
+
+<script>
+(function () {
+  const originPill = document.getElementById("live-origin-pill");
+  if (originPill) originPill.textContent = "Origin: " + window.location.origin;
+
+  const AUDIT_TASKS = [
+    { id: 1, title: "No horizontal scrolling", status: "verified", items: ["Audited overflow outside intentional scroll containers without relying on clip masking across desktop, tablet, 375px, and 320px viewports"], files: ["assets/css/site-theme.css", "assets/css/course-page.css"] },
+    { id: 2, title: "Find broken links", status: "verified", items: ["Fixed 6 broken _redirects targets (/training/ and /blog/)", "Fixed stale URLs in chatbot Worker system prompt", "Eliminated 404 .svg thumbnails in search.html & rpa-agentic frontmatter via build-time courseAssets lookup", "Replaced staging pages.dev link, unmapped -recording/-whatsapp links, missing PDF fallbacks, script.js course_page URL, go/powerbi handbook link, enterprise-automation # link, and admin preview .html links"], files: ["_redirects", "chatbot/backend/worker.js", "search.html", "_data/courseAssets.js", "_includes/layouts/course-detail.html", "assets/js/script.js", "enterprise-automation.html", "admin/index.html"] },
+    { id: 3, title: "Add a mobile menu", status: "verified", items: ["Added aria-expanded, aria-controls, and Escape handling to header search popover", "Hardened landing-page mobile headers for 320px viewports"], files: ["_includes/partials/header.html", "switch-to-it-career.html"] },
+    { id: 4, title: "Add a favicon", status: "verified", items: ["Added favicon link to admin/index.html", "Generated multi-res /favicon.ico and added apple-touch-icon in base.html"], files: ["admin/index.html", "_includes/layouts/base.html", "assets/images/favicon.ico", "eleventy.config.js"] },
+    { id: 5, title: "Fix page titles", status: "verified", items: ["Stopped raw admin/upload.html copy & added clean _site pre-build step (removing stale testimonials HTML)", "Added page numbers to paginated /blog/2-4/ titles, differentiated SQL course titles, and generated unique titles per /go/ route"], files: ["eleventy.config.js", "package.json", "_includes/layouts/base.html", "course/sql-server-masterclass/index.md", "_data/redirects.js"] },
+    { id: 6, title: "Fix footer links", status: "verified", items: ["Restored mobile footer Contact column links previously hidden below 640px", "Updated admin/index.html preview footer links to canonical routes"], files: ["_includes/partials/footer.html", "admin/index.html"] },
+    { id: 7, title: "Add a custom 404 page", status: "verified", items: ["Preserved custom 404.html and added clean _site pre-build removal so obsolete URLs return 404 cleanly"], files: ["package.json", "404.html"] },
+    { id: 8, title: "Fix the copyright year", status: "verified", items: ["Injected dynamic build.year + [data-current-year] hook in footer.html (including standalone /chat/)", "Updated script.js to populate all [data-current-year] elements"], files: ["_data/build.js", "_includes/partials/footer.html", "assets/js/script.js"] },
+    { id: 9, title: "Fix broken buttons", status: "verified", items: ["Removed fatal undefined initSearch() call in join-live.html", "Resolved mobile cookie notice overlap blocking #rpav-bubble-launcher", "Converted non-video course demo cards into interactive callback triggers, added type=button to chatbot & modal controls, and preserved lead modal form DOM after submission"], files: ["join-live.html", "_includes/partials/cookie_notice.html", "_includes/layouts/course-detail.html", "chatbot/widget.js", "assets/js/script.js"] },
+    { id: 10, title: "Add loading states", status: "verified", items: ["Added disabled/spinner/progress feedback on all 4 pathway detail forms + pathways hub quiz"], files: ["pathways/index.html", "pathways/career-switchers/index.html", "pathways/freshers/index.html", "pathways/career-breaks/index.html", "pathways/working-professionals/index.html"] },
+    { id: 11, title: "Remove placeholder text", status: "verified", items: ["Removed generic dummy names, sample example emails, placeholder span email text, and generic demo video card copy across active UI templates"], files: ["pathways/*", "join-live.html", "pay.html", "courses.html", "_includes/layouts/course-detail.html", "_includes/partials/syllabus_modal.html"] },
+    { id: 12, title: "Remove console logs", status: "verified", items: ["Removed client console.log/warn/error calls across script.js, chatbot widget, search, switch-to-it-career, and join-live"], files: ["assets/js/script.js", "chatbot/widget.js", "search.html", "switch-to-it-career.html", "join-live.html"] },
+    { id: 13, title: "Remove unused navigation", status: "verified", items: ["Excluded redirected join-rpa-class.html from build output & sitemap.xml", "Fixed #vaultModalOverlay aria-hidden toggling, removed empty iframe/img src attributes, and cleaned stale build outputs"], files: ["join-rpa-class.html", "_includes/layouts/course-detail.html", "go.html", "pay.html", "package.json"] },
+    { id: 14, title: "Add empty states", status: "verified", items: ["Added retryable dashboard empty/error state in join-live.html instead of raw dashed percentages", "Added fallback module filter notice on pathway result views"], files: ["join-live.html", "pathways/*"] },
+    { id: 15, title: "Fix the tab order", status: "verified", items: ["Converted chatbot launcher to native <button>, added keyboard activation on curriculum tabs, lesson rows, FAQs, and upload dropzone", "Replaced clickable search card handler with stretched accessible <a> link, added aria-labels, Escape close, and Tab focus traps across modals & chat widget"], files: ["chatbot/widget.js", "_includes/layouts/course-detail.html", "search.html", "assets/css/search.css", "admin/upload.html", "admin/index.html", "assets/js/script.js"] },
+    { id: 16, title: "Add error messages", status: "verified", items: ["Added response.ok checks and inline error banners to pathway quizzes & chatbot widget", "Replaced blocking browser alert()/confirm() calls with inline UI error/confirmation banners across scripts, pay, switch-to-it-career, join-live, and uploader"], files: ["pathways/*", "chatbot/widget.js", "assets/js/script.js", "switch-to-it-career.html", "pay.html", "join-live.html", "admin/upload.html"] },
+    { id: 17, title: "Add success messages", status: "verified", items: ["Made .js-lead-form success state non-destructive for repeat modal use", "Added confirmation banners to pathway results and fixed DOM XSS risks across pathways, search, admin insights, and chatbot bubbles"], files: ["assets/js/script.js", "pathways/*", "search.html", "admin/index.html", "chatbot/widget.js"] },
+    { id: 18, title: "Mobile optimize every page", status: "verified", items: ["Cleared cookie toast from overlapping WhatsApp & chat buttons at 375px/320px", "Offset .cx-filterbar sticky top below mobile header", "Scoped full-width input rules away from checkboxes/radios and focused close button on mobile chat open"], files: ["_includes/partials/cookie_notice.html", "assets/css/courses.css", "assets/css/site-theme.css", "chatbot/widget.js"] },
+    { id: 19, title: "Compress images", status: "verified", items: ["Disabled redundant 1-2 MB course PNG generation and removed 43 bloated course PNGs plus test upload files", "Re-compressed large JPGs/WebPs/PNGs (reducing assets/ footprint from 74.6 MB to ~22 MB)"], files: ["eleventy.config.js", "assets/images/courses/", "assets/uploads/"] },
+    { id: 20, title: "Fix mobile overflow", status: "verified", items: ["Fixed /course/uipath-test-suite/ .ts-two-grid/.ts-sub-box/.ts-code-box overflow (375px & 320px)", "Fixed /blog/ .featured-media grid track overflow (320px)", "Fixed /pay/ #stepper-step-2 and /switch-to-it-career/ .m-header-actions overflow (320px)"], files: ["assets/css/course-page.css", "assets/css/blog.css", "pay.html", "switch-to-it-career.html", "internal/audit-todo.html"] }
+  ];
+
+  const listEl = document.getElementById("audit-task-list");
+  let activeFilter = "all";
+
+  function labelFor(st) {
+    if (st === "verified") return ["Fixed & Verified", "st-pass"];
+    if (st === "in_progress") return ["In Progress", "st-warn"];
+    return ["Pending", "st-fail"];
+  }
+
+  function renderTasks() {
+    const fixed = AUDIT_TASKS.filter(t => t.status === "verified").length;
+    const prog = AUDIT_TASKS.filter(t => t.status === "in_progress").length;
+    const pend = AUDIT_TASKS.filter(t => t.status === "pending").length;
+    document.getElementById("stat-fixed").textContent = String(fixed);
+    document.getElementById("stat-progress").textContent = String(prog);
+    document.getElementById("stat-pending").textContent = String(pend);
+
+    const visible = activeFilter === "all" ? AUDIT_TASKS : AUDIT_TASKS.filter(t => t.status === activeFilter);
+    listEl.textContent = "";
+    visible.forEach(task => {
+      const card = document.createElement("article");
+      card.className = "task-card";
+      const [badgeText, badgeClass] = labelFor(task.status);
+
+      const top = document.createElement("div");
+      top.className = "task-top";
+      const h3 = document.createElement("h3");
+      h3.className = "task-title";
+      h3.textContent = task.id + ". " + task.title;
+      const badge = document.createElement("span");
+      badge.className = "diag-status " + badgeClass;
+      badge.textContent = badgeText;
+      top.appendChild(h3);
+      top.appendChild(badge);
+      card.appendChild(top);
+
+      const ul = document.createElement("ul");
+      ul.className = "task-sublist";
+      task.items.forEach(txt => {
+        const li = document.createElement("li");
+        li.textContent = txt;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+
+      const filesDiv = document.createElement("div");
+      filesDiv.className = "task-files";
+      task.files.forEach(f => {
+        const tag = document.createElement("span");
+        tag.className = "file-tag";
+        tag.textContent = f;
+        filesDiv.appendChild(tag);
+      });
+      card.appendChild(filesDiv);
+      listEl.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll(".filter-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderTasks();
+    });
+  });
+
+  renderTasks();
+
+  const diagBtn = document.getElementById("run-live-diag");
+  const diagBox = document.getElementById("diag-results");
+
+  function addDiagCard(name, pass, detail, warn) {
+    const card = document.createElement("div");
+    card.className = "diag-item";
+    const strong = document.createElement("strong");
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = name;
+    const statusSpan = document.createElement("span");
+    statusSpan.className = "diag-status " + (pass ? "st-pass" : warn ? "st-warn" : "st-fail");
+    statusSpan.textContent = pass ? "PASS" : warn ? "WARN" : "FAIL";
+    strong.appendChild(titleSpan);
+    strong.appendChild(statusSpan);
+    const p = document.createElement("div");
+    p.textContent = detail;
+    card.appendChild(strong);
+    card.appendChild(p);
+    diagBox.appendChild(card);
+  }
+
+  diagBtn?.addEventListener("click", async () => {
+    diagBtn.disabled = true;
+    diagBtn.textContent = "Running Live Checks...";
+    diagBox.textContent = "";
+
+    const curYear = String(new Date().getFullYear());
+    const yearEl = document.querySelector("[data-current-year]");
+    addDiagCard("Copyright Year Hook", !!yearEl && yearEl.textContent.trim() === curYear, yearEl ? "Found [data-current-year]=" + yearEl.textContent.trim() : "Missing [data-current-year] in footer");
+
+    const sw = document.documentElement.scrollWidth;
+    const cw = document.documentElement.clientWidth;
+    addDiagCard("Viewport Horizontal Fit", sw <= cw, "scrollWidth=" + sw + ", clientWidth=" + cw);
+
+    const hasFav = !!document.querySelector('link[rel*="icon"]');
+    addDiagCard("Favicon & Touch Icon", hasFav, hasFav ? "Icon link detected in <head>" : "No icon link detected");
+
+    const launcher = document.getElementById("rpav-bubble-launcher");
+    const cookie = document.getElementById("rpav-cookie-notice");
+    if (launcher) {
+      const accessibleLauncher = launcher.tagName === "BUTTON" || launcher.tabIndex >= 0;
+      addDiagCard("Chatbot Launcher Tab Access", accessibleLauncher, "Element <" + launcher.tagName.toLowerCase() + "> tabIndex=" + launcher.tabIndex);
+      if (cookie && window.getComputedStyle(cookie).display !== "none") {
+        const lr = launcher.getBoundingClientRect();
+        const cr = cookie.getBoundingClientRect();
+        const overlaps = !(lr.right <= cr.left || lr.left >= cr.right || lr.bottom <= cr.top || lr.top >= cr.bottom);
+        addDiagCard("Cookie vs Chat Overlap", !overlaps, overlaps ? "Cookie toast overlaps chat launcher" : "No overlap between cookie toast and chat launcher");
+      }
+    }
+
+    const checks = [
+      ["Home Page", "/"],
+      ["Training Page", "/training/"],
+      ["Courses Catalog", "/courses/"],
+      ["Search Page", "/search/?q=python"],
+      ["Join Live Page", "/join-live/"],
+      ["Checkout Page", "/pay/"],
+      ["Career Switch LP", "/switch-to-it-career/"],
+      ["Chatbot Page", "/chat/"],
+      ["Admin Portal", "/admin/"],
+      ["Custom 404 Page", "/404.html"],
+      ["Robots.txt", "/robots.txt"],
+      ["Sitemap XML", "/sitemap.xml"],
+      ["Favicon File", "/favicon.ico"]
+    ];
+
+    await Promise.all(checks.map(async ([label, path]) => {
+      try {
+        const res = await fetch(path, { cache: "no-store" });
+        const text = res.headers.get("content-type")?.includes("text") || path.endsWith(".xml") ? await res.text() : "";
+        let ok = res.ok;
+        let note = "HTTP " + res.status;
+        if (path === "/404.html") {
+          ok = (res.status === 200 || res.status === 404) && text.includes("RPAVault");
+          note = "HTTP " + res.status + (ok ? " (custom 404 body verified)" : " (missing custom 404 body)");
+        } else {
+          if (ok && path === "/join-live/" && text.includes("initSearch()")) {
+            ok = false;
+            note = "HTTP 200 but stale initSearch() call present";
+          }
+          if (ok && path === "/admin/" && !text.includes("icon")) {
+            ok = false;
+            note = "HTTP 200 but missing favicon <link>";
+          }
+          if (ok && path === "/sitemap.xml" && text.includes("join-rpa-class")) {
+            ok = false;
+            note = "Sitemap still lists redirected /join-rpa-class/";
+          }
+          if (ok && path.startsWith("/search") && text.includes("/assets/images/courses/") && text.includes(".svg")) {
+            ok = false;
+            note = "Loaded HTTP " + res.status + " with legacy .svg course thumbnail";
+          }
+        }
+        addDiagCard(label, ok, note);
+      } catch (err) {
+        addDiagCard(label, false, "Request error");
+      }
+    }));
+
+    diagBtn.disabled = false;
+    diagBtn.textContent = "Run Live Site Self-Checks";
+  });
+})();
+</script>

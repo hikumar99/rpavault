@@ -30,6 +30,7 @@
   right: 20px;
   width: 54px;
   height: 54px;
+  padding: 0;
   border-radius: 50%;
   background: linear-gradient(135deg, #0b1f31, #004182);
   box-shadow: 0 8px 24px rgba(11, 31, 49, 0.25);
@@ -40,6 +41,22 @@
   z-index: 1000;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, bottom 0.25s ease;
   border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+#rpav-bubble-launcher:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+.rpav-lead-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 #rpav-bubble-launcher:hover {

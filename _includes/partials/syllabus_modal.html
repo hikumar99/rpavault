@@ -7,7 +7,9 @@
     <h2>Download Course Syllabus</h2>
     <p class="modal-sub">Enter your details to receive the comprehensive curriculum guide on WhatsApp &amp; Email, and start your direct download immediately.</p>
     
-    <form class="form-grid js-lead-form syllabus-lead-form" action="{{ settings.forms.formsubmit_endpoint | default('https://formsubmit.co/ajax/f89e890a8c606cde8e0e84b29c03a3d2') }}" method="POST" data-pdf-url="{{ syllabus_pdf | default('/assets/docs/uipath-test-suite-syllabus.pdf') }}">
+    {% set resolved_pdf = syllabus_pdf | default('/assets/docs/' + course_slug + '-syllabus.pdf') %}
+    {% set verified_pdf = resolved_pdf if (courseAssets and courseAssets.pdfs and courseAssets.pdfs[resolved_pdf]) else '' %}
+    <form class="form-grid js-lead-form syllabus-lead-form" action="{{ settings.forms.formsubmit_endpoint | default('https://formsubmit.co/ajax/f89e890a8c606cde8e0e84b29c03a3d2') }}" method="POST" data-pdf-url="{{ verified_pdf }}">
       <input type="hidden" name="_subject" value="Syllabus Download Request — {{ name | default(title) | default('Course Syllabus') }} — RPAVault">
       <input type="hidden" name="_captcha" value="false">
       <input type="hidden" name="_template" value="table">
@@ -22,7 +24,7 @@
       </div>
       <div class="form-field">
         <label for="syl-email">Email Address *</label>
-        <input id="syl-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email">
+        <input id="syl-email" name="email" type="email" required placeholder="Enter your email address" autocomplete="email">
       </div>
       <div class="form-field">
         <label for="syl-phone">Mobile / WhatsApp Number *</label>

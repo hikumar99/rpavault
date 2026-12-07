@@ -81,13 +81,18 @@ module.exports = async function() {
       const slug = cols[slugIdx].trim().toLowerCase();
       if (!slug) continue;
       
+      const prettySlugTitle = slug
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ') + ' | RPAVault';
       redirects.push({
         slug: slug,
         url: cols[urlIdx].trim(),
         type: typeIdx !== -1 && cols[typeIdx] ? cols[typeIdx].trim().toLowerCase() : 'direct',
-        title: getColVal(cols, headers.indexOf('preview title'), headers.indexOf('title')) || 'RPAVault Redirect',
-        description: getColVal(cols, headers.indexOf('preview description'), headers.indexOf('description')) || 'Click to open redirect link.',
-        image: getColVal(cols, headers.indexOf('preview image'), headers.indexOf('image')) || 'https://rpavault.com/assets/images/og-image.png'
+        title: getColVal(cols, headers.indexOf('preview title'), headers.indexOf('title')) || prettySlugTitle,
+        description: getColVal(cols, headers.indexOf('preview description'), headers.indexOf('description')) || 'Click to open destination link.',
+        image: getColVal(cols, headers.indexOf('preview image'), headers.indexOf('image')) || 'https://rpavault.com/assets/images/og-image.jpg'
       });
     }
     

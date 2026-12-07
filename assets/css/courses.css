@@ -41,6 +41,12 @@
 
   /* Filter bar */
   .cx-filterbar { position: sticky; top: 0; z-index: 20; background: rgba(246,252,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--cx-line); padding: 16px 0; margin-bottom: 30px; }
+  @media (max-width: 980px) {
+    .cx-filterbar { top: 56px; padding: 12px 0; }
+  }
+  @media (max-width: 640px) {
+    .cx-filterbar { top: 52px; }
+  }
   .cx-filterbar-inner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .cx-chip { font-family:'Inter',sans-serif; font-size: 14px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--cx-line); background:#fff; color: var(--cx-ink); cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 7px; }
   .cx-chip:hover { border-color: var(--cx-brand); }

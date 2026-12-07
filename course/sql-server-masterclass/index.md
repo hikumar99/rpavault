@@ -5,7 +5,7 @@ card_image: "/assets/images/courses/sql-server-masterclass.webp"
 card_category: "data"
 card_live: true
 card_blurb: "100% practical SQL Server & T-SQL training — SSMS, DDL, DML, CTEs, window functions, indexes, views, stored procedures, and triggers."
-title: "SQL Server & T-SQL Training — Live Online Course | RPAVault"
+title: "SQL Server Masterclass — T-SQL & Database Programming | RPAVault"
 description: "Build the database foundation, query fluency, and programming discipline required to work confidently with relational data."
 course_slug: "sql-server-masterclass"
 custom_curriculum_layout: "sql-pdf"

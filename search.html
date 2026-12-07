@@ -84,13 +84,9 @@ extra_css: /assets/css/search.css
       {% set course_cat = "QA Testing" %}
     {% endif %}
     
-    {# Match correct image extension according to files on disk #}
+    {# Match existing image on disk (no broken .svg requests) #}
     {% set slug = item.data.course_slug | default("rpa-agentic-uipath-power-automate") %}
-    {% if slug == "advance-agentic-rpa-uipath" or slug == "data-analytics-power-bi-sql" or slug == "uipath-test-suite" %}
-      {% set course_img = "/assets/images/courses/" + slug + ".webp" %}
-    {% else %}
-      {% set course_img = "/assets/images/courses/" + slug + ".svg" %}
-    {% endif %}
+    {% set course_img = courseAssets.images[slug] | default("/assets/images/blog/non-it-career.jpg") %}
 
     {% set search_items = (search_items.push({
       title: clean_title,
@@ -170,10 +166,24 @@ extra_css: /assets/css/search.css
       return;
     }
     
-    tickerEl.innerHTML = slice.map(item => {
-      const displayTerm = decodeHTML(item.term).replace(/-/g, ' ');
-      return `<a href="/search/?q=${encodeURIComponent(item.term)}" style="color: var(--muted) !important; text-decoration: none !important; font-size: 0.8rem !important; font-weight: 500 !important; transition: color 0.2s !important;" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--muted)'">${displayTerm}</a>`;
-    }).join(' <span style="color: var(--line); font-size: 0.75rem; margin: 0 5px; font-weight: 700;">;</span> ');
+    tickerEl.textContent = "";
+    slice.forEach((item, idx) => {
+      if (idx > 0) {
+        const sep = document.createElement("span");
+        sep.style.cssText = "color: var(--line); font-size: 0.75rem; margin: 0 5px; font-weight: 700;";
+        sep.textContent = ";";
+        tickerEl.appendChild(document.createTextNode(" "));
+        tickerEl.appendChild(sep);
+        tickerEl.appendChild(document.createTextNode(" "));
+      }
+      const a = document.createElement("a");
+      a.href = "/search/?q=" + encodeURIComponent(item.term);
+      a.textContent = decodeHTML(item.term).replace(/-/g, " ");
+      a.style.cssText = "color: var(--muted) !important; text-decoration: none !important; font-size: 0.8rem !important; font-weight: 500 !important; transition: color 0.2s !important;";
+      a.addEventListener("mouseenter", () => { a.style.color = "var(--blue)"; });
+      a.addEventListener("mouseleave", () => { a.style.color = "var(--muted)"; });
+      tickerEl.appendChild(a);
+    });
   };
 
   // Helper to merge local and cloud history lists without duplication
@@ -222,7 +232,7 @@ extra_css: /assets/css/search.css
         }
       }
     } catch (e) {
-      console.log("Failed loading ticker history from cloud, relying on local storage.");
+      // Rely gracefully on local search history when remote sync is unavailable
     }
     
     if (history.length === 0) {
@@ -294,7 +304,7 @@ extra_css: /assets/css/search.css
       
       localStorage.setItem('rpavault_search_history', JSON.stringify(mergedHistory));
     } catch (err) {
-      console.error("KV Log Error:", err);
+      // Fail silently on background search analytics logging
     }
     
     updateTicker(mergedHistory, cleanTerm);
@@ -375,8 +385,10 @@ extra_css: /assets/css/search.css
       .sort((a, b) => b.score - a.score)
       .map(res => res.item);
 
-      // Update status info
-      statusEl.innerHTML = `Found ${results.length} result${results.length === 1 ? '' : 's'} for "${rawQuery}"`;
+      const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+      // Update status info safely without HTML injection
+      statusEl.textContent = `Found ${results.length} result${results.length === 1 ? '' : 's'} for "${rawQuery}"`;
 
       if (results.length === 0) {
         gridEl.innerHTML = `
@@ -389,7 +401,7 @@ extra_css: /assets/css/search.css
         return;
       }
 
-      // Populate results grid
+      // Populate results grid with full-card accessible link
       gridEl.innerHTML = results.map(item => {
         const isCourse = item.type === "Course Batch";
         const isFaq = item.type === "FAQ Answer";
@@ -400,17 +412,23 @@ extra_css: /assets/css/search.css
         } else if (isFaq) {
           badgeColor = "#10b981"; // Green FAQ
         }
+
+        const safeUrl = escapeHtml(item.url);
+        const safeImg = escapeHtml(item.image);
+        const safeTitle = escapeHtml(decodeHTML(item.title));
+        const safeCat = escapeHtml(decodeHTML(item.category));
+        const safeDesc = escapeHtml(decodeHTML(item.description));
         
         return `
-          <article class="search-card-item" onclick="window.location.href='${item.url}'" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='none'; this.style.boxShadow='var(--shadow-sm)'">
-            <img class="search-card-img" src="${item.image}" alt="${decodeHTML(item.title)}" loading="lazy" decoding="async" onerror="this.src='/assets/images/blog/non-it-career.jpg'; this.style.objectFit='cover';">
+          <article class="search-card-item" style="position: relative;">
+            <img class="search-card-img" src="${safeImg}" alt="${safeTitle}" loading="lazy" decoding="async" onerror="this.src='/assets/images/blog/non-it-career.jpg'; this.style.objectFit='cover';">
             <div>
               <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap;">
-                <span style="font-size: 0.72rem; font-weight: 800; background: ${badgeColor}; color: #ffffff; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em;">${item.type}</span>
-                <span style="font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase;">${decodeHTML(item.category)}</span>
+                <span style="font-size: 0.72rem; font-weight: 800; background: ${badgeColor}; color: #ffffff; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em;">${escapeHtml(item.type)}</span>
+                <span style="font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase;">${safeCat}</span>
               </div>
-              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--ink); margin: 0 0 0.4rem 0; line-height: 1.25;"><a href="${item.url}" style="text-decoration: none; color: inherit;">${decodeHTML(item.title)}</a></h3>
-              <p style="font-size: 0.9rem; color: var(--ink-soft); margin: 0; line-height: 1.45;">${decodeHTML(item.description)}</p>
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--ink); margin: 0 0 0.4rem 0; line-height: 1.25;"><a href="${safeUrl}" class="search-card-link" style="text-decoration: none; color: inherit;">${safeTitle}</a></h3>
+              <p style="font-size: 0.9rem; color: var(--ink-soft); margin: 0; line-height: 1.45;">${safeDesc}</p>
             </div>
           </article>
         `;

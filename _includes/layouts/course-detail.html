@@ -401,9 +401,10 @@ layout: layouts/base.html
         body.innerHTML = `<div class="qz-q">Almost there — where should we send your plan?</div>
           <form id="qz-form">
             <div class="qz-field"><label for="qz-name">Full Name *</label><input id="qz-name" name="name" type="text" required placeholder="Your name" autocomplete="name"></div>
-            <div class="qz-field"><label for="qz-email">Email *</label><input id="qz-email" name="email" type="email" required placeholder="you@example.com" autocomplete="email"></div>
-            <div class="qz-field"><label for="qz-phone">Mobile / WhatsApp *</label><input id="qz-phone" name="phone" type="tel" required placeholder="+91 99999 99999" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*"></div>
+            <div class="qz-field"><label for="qz-email">Email *</label><input id="qz-email" name="email" type="email" required placeholder="Enter your email address" autocomplete="email"></div>
+            <div class="qz-field"><label for="qz-phone">Mobile / WhatsApp *</label><input id="qz-phone" name="phone" type="tel" required placeholder="Enter 10-digit WhatsApp number" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*"></div>
             <div class="qz-field"><label for="qz-desc">Tell us your situation (optional)</label><textarea id="qz-desc" name="description" placeholder="A few words about where you are…"></textarea></div>
+            <div class="qz-error" id="qz-error" role="alert" aria-live="assertive" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:10px;"></div>
             <button type="submit" class="qz-submit">${active.cta}</button>
             <button type="button" class="qz-back" id="qz-bf">← Back</button>
             <p class="qz-note">Our team reviews your answers and reaches out with a tailored path. No spam.</p>
@@ -446,11 +447,26 @@ layout: layouts/base.html
         payload._webhookSent = true;
       }
 
-      fetch(FORMSUBMIT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)}).catch(()=>{}).finally(()=>{
-        prog(active.steps.length+1, active.steps.length+1);
-        body.innerHTML=`<div class="qz-done"><div class="tick"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="qz-q" style="margin-bottom:8px">Thank you!</div><p class="qz-note" style="margin:0 auto;max-width:34ch">Taking you to your personalized path…</p></div>`;
-        setTimeout(goToPath,1600);
-      });
+      const errBox = f.querySelector("#qz-error");
+      if (errBox) errBox.style.display = "none";
+
+      fetch(FORMSUBMIT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)})
+        .then(async res=>{
+          if(!res.ok) throw new Error("Submission failed");
+          const resJson = await res.json().catch(()=>({}));
+          if(resJson.success==="false"||resJson.success===false) throw new Error("Rejected");
+          prog(active.steps.length+1, active.steps.length+1);
+          body.innerHTML=`<div class="qz-done" role="status" aria-live="polite"><div class="tick"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><div class="qz-q" style="margin-bottom:8px">Thank you!</div><p class="qz-note" style="margin:0 auto;max-width:34ch">Taking you to your personalized path…</p></div>`;
+          setTimeout(goToPath,1600);
+        })
+        .catch(()=>{
+          btn.disabled = false;
+          btn.textContent = active.cta;
+          if (errBox) {
+            errBox.textContent = "Could not submit right now. Please check your connection and try again, or message us on WhatsApp (+91 9160949996).";
+            errBox.style.display = "block";
+          }
+        });
     }
     const openBtn=document.getElementById("fit-open"); if(openBtn) openBtn.addEventListener("click",()=>open("_picker"));
     document.querySelectorAll("#fit-pills [data-quiz]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.quiz)));
@@ -4202,7 +4218,7 @@ layout: layouts/base.html
         <div class="curr-sidebar">
           <div class="curr-nav" id="curr-nav">
             {% for phase in curriculum %}
-            <div class="curr-nav-item{% if loop.first %} active{% endif %}" data-target="phase-{{ loop.index0 }}">
+            <div class="curr-nav-item{% if loop.first %} active{% endif %}" data-target="phase-{{ loop.index0 }}" role="button" tabindex="0">
               <div class="cn-ic">
                 {% if loop.index == 1 %}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -4221,9 +4237,11 @@ layout: layouts/base.html
             </div>
             {% endfor %}
           </div>
-          <button type="button" class="btn btn-primary btn-block curr-pdf-btn" data-open-syllabus data-pdf="{{ syllabus_pdf | default('/assets/docs/' + course_slug + '-syllabus.pdf') }}" data-course="{{ name | default(title) }}">
+          {% set resolved_pdf = syllabus_pdf | default('/assets/docs/' + course_slug + '-syllabus.pdf') %}
+          {% set verified_pdf = resolved_pdf if (courseAssets and courseAssets.pdfs and courseAssets.pdfs[resolved_pdf]) else '' %}
+          <button type="button" class="btn btn-primary btn-block curr-pdf-btn" data-open-syllabus data-pdf="{{ verified_pdf }}" data-course="{{ name | default(title) }}">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            Download Syllabus PDF
+            {% if verified_pdf %}Download Syllabus PDF{% else %}Request Detailed Syllabus{% endif %}
           </button>
         </div>
         <div class="curr-panels" id="curr-panels">
@@ -4240,7 +4258,7 @@ layout: layouts/base.html
             </div>
             <div class="lesson-list">
               {% for session in phase.sessions %}
-              <div class="lesson-row" data-tag="{{ session.num }}" data-title="{{ session.title }}">
+              <div class="lesson-row" data-tag="{{ session.num }}" data-title="{{ session.title }}" role="button" tabindex="0">
                 <span class="lr-tag">{{ session.num }}</span>
                 <span class="lr-title">{{ session.title }}</span>
                 <span class="lr-arrow">
@@ -4343,19 +4361,19 @@ layout: layouts/base.html
               <p>{{ video1.description }}</p>
             </div>
           {% else %}
-            <!-- Placeholder Demo Video 1 (Thumbnail with Play Overlay) -->
-            <div class="preview-block placeholder-demo">
+            <!-- Interactive Live Demo Request Card 1 -->
+            <div class="preview-block">
               <div class="preview-video preview-thumb-holder" style="position:relative; overflow:hidden; background:#0b192c; display:flex; align-items:center; justify-content:center;">
-                <img src="{{ card_image | default('/assets/images/courses/' + course_slug + '.webp') }}" alt="{{ name | default(title) }} Demo" loading="lazy" decoding="async" width="560" height="315" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none';">
-                <div class="play-overlay" style="position:absolute; inset:0; background:rgba(11,25,44,0.35); display:flex; align-items:center; justify-content:center;">
-                  <span style="width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.3); color:#0058b0;">
+                <img src="{{ card_image | default('/assets/images/courses/' + course_slug + '.webp') }}" alt="{{ name | default(title) }} Live Session Preview" loading="lazy" decoding="async" width="560" height="315" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none';">
+                <div class="play-overlay" style="position:absolute; inset:0; background:rgba(11,25,44,0.45); display:flex; align-items:center; justify-content:center;">
+                  <button type="button" data-open-callback data-select="IT Courses &amp; Batches" aria-label="Request free live demo for {{ name | default(title) }}" style="width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,0.96); border:none; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.3); color:#0058b0; cursor:pointer;">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="margin-left:3px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                  </span>
+                  </button>
                 </div>
               </div>
-              <span class="preview-day">Day 1 &middot; Live Batch Demo</span>
-              <h3>Here is the demo</h3>
-              <p>Watch foundational architecture concepts and live hands-on walkthroughs covered in class.</p>
+              <span class="preview-day">Day 1 &middot; Live Interactive Demo</span>
+              <h3>Foundations &amp; Architecture Walkthrough</h3>
+              <p>Request access to watch our instructor's live Day 1 batch walkthrough for {{ name | default(title) }}.</p>
             </div>
           {% endif %}
 
@@ -4378,19 +4396,19 @@ layout: layouts/base.html
               <p>{{ video2.description }}</p>
             </div>
           {% else %}
-            <!-- Placeholder Demo Video 2 (Thumbnail with Play Overlay) -->
-            <div class="preview-block placeholder-demo">
+            <!-- Interactive Live Demo Request Card 2 -->
+            <div class="preview-block">
               <div class="preview-video preview-thumb-holder" style="position:relative; overflow:hidden; background:#0b192c; display:flex; align-items:center; justify-content:center;">
-                <img src="{{ card_image | default('/assets/images/courses/' + course_slug + '.webp') }}" alt="{{ name | default(title) }} Project Demo" loading="lazy" decoding="async" width="560" height="315" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none';">
-                <div class="play-overlay" style="position:absolute; inset:0; background:rgba(11,25,44,0.35); display:flex; align-items:center; justify-content:center;">
-                  <span style="width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.3); color:#0058b0;">
+                <img src="{{ card_image | default('/assets/images/courses/' + course_slug + '.webp') }}" alt="{{ name | default(title) }} Project Preview" loading="lazy" decoding="async" width="560" height="315" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none';">
+                <div class="play-overlay" style="position:absolute; inset:0; background:rgba(11,25,44,0.45); display:flex; align-items:center; justify-content:center;">
+                  <button type="button" data-open-callback data-select="IT Courses &amp; Batches" aria-label="Attend live project demo for {{ name | default(title) }}" style="width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,0.96); border:none; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,0.3); color:#0058b0; cursor:pointer;">
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="margin-left:3px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                  </span>
+                  </button>
                 </div>
               </div>
-              <span class="preview-day">Day 2 &middot; Deep-dive Walkthrough</span>
-              <h3>Here is the demo</h3>
-              <p>Watch end-to-end project implementations and advanced techniques covered in class.</p>
+              <span class="preview-day">Day 2 &middot; Project Walkthrough</span>
+              <h3>Hands-On Enterprise Implementation</h3>
+              <p>Join upcoming live sessions or book a callback to preview end-to-end project builds in class.</p>
             </div>
           {% endif %}
         </div>
@@ -4398,11 +4416,19 @@ layout: layouts/base.html
           <h3 class="preview-loop-head">Stay in the loop</h3>
           <p class="preview-loop-sub">Join our channels for schedules, jobs and free tutorials.</p>
           <div class="loop-btns">
-            <a class="loop-btn" href="/go/{{ course_slug }}-whatsapp/" target="_blank" rel="noopener">
+            {% set hasCourseWhatsapp = false %}
+            {% if redirects %}
+              {% for r in redirects %}
+                {% if r.slug == (course_slug + '-whatsapp') %}
+                  {% set hasCourseWhatsapp = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            <a class="loop-btn" href="{% if hasCourseWhatsapp %}/go/{{ course_slug }}-whatsapp/{% else %}/go/rpavault-official-whatsapp/{% endif %}" target="_blank" rel="noopener">
               <span class="lb-ic" style="background:#dcf8e8;color:#128c4a"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.8 14.16c-.24.68-1.4 1.3-1.94 1.34-.5.05-1.13.07-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.17-4.94-4.36-.15-.19-1.19-1.58-1.19-3.01 0-1.43.75-2.13 1.02-2.42.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.59.82 2.02.89 2.17.07.15.12.32.02.51-.55 1.08-1.14 1.04-.84 1.55.82 1.4 1.63 1.88 2.87 2.5.31.16.49.13.67-.08.18-.21.77-.9.98-1.21.2-.31.41-.26.69-.16.28.11 1.76.83 2.06.98.3.15.5.22.57.34.07.12.07.66-.17 1.34Z"/></svg></span>
               <span class="lb-txt"><span class="lb-title">Join Community</span><span class="lb-sub">Latest job openings</span></span>
             </a>
-            <a class="loop-btn" href="https://rpavault.pages.dev/go/it-remote-openings-whatsapp" target="_blank" rel="noopener">
+            <a class="loop-btn" href="/go/it-remote-openings-whatsapp/" target="_blank" rel="noopener">
               <span class="lb-ic" style="background:var(--green-tint);color:var(--green-deep)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7"/><path d="M2.5 12.5h19"/><path d="M10.5 12.5v1.6a1 1 0 0 0 1-1v-1.6"/></svg></span>
               <span class="lb-txt"><span class="lb-title">Latest Remote Jobs Openings</span><span class="lb-sub">IT remote jobs at your finger tips</span></span>
             </a>
@@ -4410,10 +4436,25 @@ layout: layouts/base.html
               <span class="lb-ic" style="background:#ede9fe;color:#7c3aed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
               <span class="lb-txt"><span class="lb-title">Join Live Class</span><span class="lb-sub">For registered users only</span></span>
             </a>
+            {% set hasCourseRecording = false %}
+            {% if redirects %}
+              {% for r in redirects %}
+                {% if r.slug == (course_slug + '-recording') %}
+                  {% set hasCourseRecording = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if hasCourseRecording %}
             <a class="loop-btn" href="/go/{{ course_slug }}-recording/" target="_blank" rel="noopener">
               <span class="lb-ic" style="background:#fef3c7;color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></span>
               <span class="lb-txt"><span class="lb-title">Access Class Recordings</span><span class="lb-sub">For enrolled members</span></span>
             </a>
+            {% else %}
+            <a class="loop-btn" href="/join-live/">
+              <span class="lb-ic" style="background:#fef3c7;color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></span>
+              <span class="lb-txt"><span class="lb-title">Batch Portal &amp; Recordings</span><span class="lb-sub">For enrolled students</span></span>
+            </a>
+            {% endif %}
             <a class="loop-btn" href="https://www.youtube.com/@rpavault" target="_blank" rel="noopener">
               <span class="lb-ic" style="background:#fde3e3;color:#d32f2f"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.5V8.5L15.8 12l-6.2 3.5Z"/></svg></span>
               <span class="lb-txt"><span class="lb-title">YouTube · Subscribe</span><span class="lb-sub">Free tutorials &amp; class clips</span></span>
@@ -4455,7 +4496,7 @@ layout: layouts/base.html
       <div class="block faq-block">
         {% for faq in faqs %}
         <div class="faq-item{% if loop.first %} open{% endif %}">
-          <div class="faq-q" onclick="toggleFaq(this)"><h3>{{ faq.q }}</h3><span class="plus">+</span></div>
+          <div class="faq-q" role="button" tabindex="0" aria-expanded="{% if loop.first %}true{% else %}false{% endif %}" onclick="toggleFaq(this)"><h3>{{ faq.q }}</h3><span class="plus">+</span></div>
           <div class="faq-a"><p>{{ faq.a }}</p></div>
         </div>
         {% endfor %}
@@ -4505,7 +4546,7 @@ layout: layouts/base.html
 <div class="modal-overlay" id="class-modal" onclick="if(event.target===this)closeModal()">
   <div class="modal-card" role="dialog" aria-modal="true">
     <div class="modal-top">
-      <button class="modal-close" onclick="closeModal()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="modal-phase" id="m-phase"></div>
       <div class="modal-tag" id="m-tag"></div>
     </div>
@@ -4519,7 +4560,9 @@ layout: layouts/base.html
     </div>
     <div class="modal-foot">
       <button class="btn btn-primary btn-sm" onclick="closeModal();" data-open-callback data-select="IT Courses &amp; Batches">Request Callback</button>
-      <button type="button" class="btn btn-white btn-sm" onclick="closeModal();" data-open-syllabus data-pdf="{{ syllabus_pdf | default('/assets/docs/' + course_slug + '-syllabus.pdf') }}" data-course="{{ name | default(title) }}">Full Syllabus PDF</button>
+      {% set resolved_modal_pdf = syllabus_pdf | default('/assets/docs/' + course_slug + '-syllabus.pdf') %}
+      {% set verified_modal_pdf = resolved_modal_pdf if (courseAssets and courseAssets.pdfs and courseAssets.pdfs[resolved_modal_pdf]) else '' %}
+      <button type="button" class="btn btn-white btn-sm" onclick="closeModal();" data-open-syllabus data-pdf="{{ verified_modal_pdf }}" data-course="{{ name | default(title) }}">{% if verified_modal_pdf %}Full Syllabus PDF{% else %}Request Syllabus{% endif %}</button>
     </div>
   </div>
 </div>
@@ -4549,7 +4592,7 @@ layout: layouts/base.html
 <div class="modal-overlay" id="premiumTrainerModal" onclick="if(event.target===this)closeTrainerPopup()">
   <div class="modal-card" role="dialog" aria-modal="true" style="max-width:620px;">
     <div class="modal-top">
-      <button class="modal-close" onclick="closeTrainerPopup()" aria-label="Close">
+      <button type="button" class="modal-close" onclick="closeTrainerPopup()" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <div class="modal-phase">INSTRUCTOR CREDENTIALS</div>
@@ -4624,7 +4667,7 @@ layout: layouts/base.html
         <div class="vault-spinner"></div>
         <span>Loading Explore Vault...</span>
       </div>
-      <iframe id="vaultModalIframe" class="vault-modal-iframe" src="" loading="lazy" allow="clipboard-write"></iframe>
+      <iframe id="vaultModalIframe" class="vault-modal-iframe" title="Explore The Vault" loading="lazy" allow="clipboard-write"></iframe>
     </div>
   </div>
 </div>
@@ -4633,8 +4676,15 @@ layout: layouts/base.html
 <script>
 function toggleFaq(q){
   const item = q.parentElement;
-  document.querySelectorAll('.faq-item').forEach(i=>{ if(i!==item) i.classList.remove('open'); });
-  item.classList.toggle('open');
+  document.querySelectorAll('.faq-item').forEach(i=>{
+    if(i!==item){
+      i.classList.remove('open');
+      const trig=i.querySelector('.faq-q');
+      if(trig) trig.setAttribute('aria-expanded','false');
+    }
+  });
+  const isOpen = item.classList.toggle('open');
+  q.setAttribute('aria-expanded', String(isOpen));
 }
 
 /* ============================================================
@@ -4643,6 +4693,16 @@ function toggleFaq(q){
 (function initCurriculum(){
   const nav = document.getElementById('curr-nav');
   const panels = document.getElementById('curr-panels');
+  document.querySelectorAll('.faq-q, .curr-nav-item, .lesson-row').forEach(el => {
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
   if(!nav||!panels) return;
   nav.querySelectorAll('.curr-nav-item').forEach(item=>{
     item.addEventListener('click',()=>{
@@ -4670,8 +4730,10 @@ function toggleFaq(q){
     }
   }, {passive:true});
   updateActiveNav();
+  let lastLessonTrigger = null;
   panels.querySelectorAll('.lesson-row').forEach(row=>{
     row.addEventListener('click',()=>{
+      lastLessonTrigger = row;
       const panel = row.closest('.curr-panel');
       const phaseTitle = panel.querySelector('.curr-panel-head h3').textContent;
       const tag = row.dataset.tag;
@@ -4684,28 +4746,43 @@ function toggleFaq(q){
       document.getElementById('m-title').textContent = title;
       document.getElementById('m-desc').textContent = desc;
       document.getElementById('m-topics').innerHTML = topicsHTML;
-      document.getElementById('class-modal').classList.add('open');
+      const classModal = document.getElementById('class-modal');
+      classModal.classList.add('open');
       document.body.style.overflow='hidden';
+      const clsBtn = classModal.querySelector('.modal-close');
+      if (clsBtn) setTimeout(() => clsBtn.focus(), 40);
     });
   });
+  window._rpvRestoreLessonFocus = () => lastLessonTrigger?.focus();
 })();
-function closeModal(){ document.getElementById('class-modal').classList.remove('open'); document.body.style.overflow=''; }
+function closeModal(){
+  const m = document.getElementById('class-modal');
+  if (!m || !m.classList.contains('open')) return;
+  m.classList.remove('open');
+  document.body.style.overflow='';
+  if (window._rpvRestoreLessonFocus) window._rpvRestoreLessonFocus();
+}
 
 /* ============================================================
    TRAINER MODAL TRIGGER
    ============================================================ */
+let lastTrainerFocus = null;
 function triggerTrainerPopup(idx) {
   const modal = document.getElementById('premiumTrainerModal');
   if (modal) {
+    lastTrainerFocus = document.activeElement;
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
+    const clsBtn = modal.querySelector('.modal-close');
+    if (clsBtn) setTimeout(() => clsBtn.focus(), 40);
   }
 }
 function closeTrainerPopup() {
   const modal = document.getElementById('premiumTrainerModal');
-  if (modal) {
+  if (modal && modal.classList.contains('open')) {
     modal.classList.remove('open');
     document.body.style.overflow = '';
+    lastTrainerFocus?.focus();
   }
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); closeTrainerPopup(); } });
@@ -4770,26 +4847,32 @@ function showToast(msg){ const t=document.getElementById('toast'); if(typeof msg
 
   if (!modal) return;
 
+  let lastVaultFocus = null;
   function openVaultModal(e) {
     if (e) e.preventDefault();
+    lastVaultFocus = document.activeElement;
     if (iframe && (!iframe.src || iframe.src === 'about:blank' || iframe.getAttribute('src') === '')) {
       iframe.src = '/go/explore-vault';
       iframe.onload = () => {
         if (loader) loader.style.display = 'none';
       };
     }
+    modal.setAttribute('aria-hidden', 'false');
     modal.style.display = 'flex';
     setTimeout(() => {
       modal.classList.add('is-active');
       document.body.style.overflow = 'hidden';
+      if (btnClose) btnClose.focus();
     }, 10);
   }
 
   function closeVaultModal() {
     modal.classList.remove('is-active');
+    modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     setTimeout(() => {
       modal.style.display = 'none';
+      lastVaultFocus?.focus();
     }, 250);
   }
 

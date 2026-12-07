@@ -149,6 +149,35 @@ permalink: /pay/index.html
   .step-line.done {
     background: var(--pay-green);
   }
+  @media (max-width: 480px) {
+    .pay-stepper {
+      max-width: 100%;
+      width: 100%;
+      box-sizing: border-box;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 6px;
+      padding: 6px 8px;
+    }
+    .step-node {
+      min-width: 0;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      gap: 6px;
+      line-height: 1.2;
+    }
+    .step-text {
+      overflow-wrap: anywhere;
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      font-size: 11px;
+    }
+    .step-line {
+      width: 12px;
+    }
+  }
 
   /* Personalized CRM Welcome Alert */
   .crm-welcome-banner {
@@ -941,7 +970,7 @@ permalink: /pay/index.html
                 Email Address <span class="req">*</span>
               </label>
               <div class="input-wrap">
-                <input type="email" id="student-email" class="pay-input" placeholder="rahul@example.com" autocomplete="email" required>
+                <input type="email" id="student-email" class="pay-input" placeholder="Enter your email address" autocomplete="email" required>
                 <div class="input-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                 </div>
@@ -1109,7 +1138,7 @@ permalink: /pay/index.html
 
                 <!-- Preview Area -->
                 <div class="screenshot-preview-wrap" id="screenshot-preview-wrap">
-                  <img src="" alt="Payment screenshot preview" id="screenshot-thumb" class="screenshot-thumb">
+                  <img alt="Payment screenshot preview" id="screenshot-thumb" class="screenshot-thumb">
                   <div class="screenshot-meta">
                     <div class="screenshot-name" id="screenshot-filename">screenshot.png</div>
                     <div class="screenshot-size" id="screenshot-filesize">Uploaded</div>
@@ -1127,6 +1156,8 @@ permalink: /pay/index.html
               </label>
               <input type="text" id="step2-utr" class="utr-input" placeholder="e.g. 12-digit transaction ID">
             </div>
+
+            <div id="step2-upload-error" role="alert" aria-live="assertive" style="display:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:10px;"></div>
 
             <!-- Submit Button -->
             <button type="button" class="btn-submit-payment" id="btn-submit-payment">
@@ -1445,16 +1476,31 @@ permalink: /pay/index.html
     }
   });
 
+  const step2ErrorEl = document.getElementById("step2-upload-error");
+  function showStep2Error(msg) {
+    if (step2ErrorEl) {
+      step2ErrorEl.textContent = msg;
+      step2ErrorEl.style.display = "block";
+    }
+  }
+  function clearStep2Error() {
+    if (step2ErrorEl) {
+      step2ErrorEl.textContent = "";
+      step2ErrorEl.style.display = "none";
+    }
+  }
+
   // 6. SCREENSHOT FILE HANDLING
   fileInput.addEventListener("change", function(e) {
     const file = e.target.files[0];
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please upload an image file (PNG, JPG, or WEBP).");
+      showStep2Error("Please upload an image file (PNG, JPG, or WEBP).");
       fileInput.value = "";
       return;
     }
+    clearStep2Error();
 
     const reader = new FileReader();
     reader.onload = function(evt) {
@@ -1477,6 +1523,7 @@ permalink: /pay/index.html
     uploadPrompt.style.display = "flex";
     previewWrap.style.display = "none";
     uploadDropzone.classList.remove("has-file");
+    clearStep2Error();
   });
 
   // 7. COPY UPI ID
@@ -1491,9 +1538,11 @@ permalink: /pay/index.html
   // 8. SUBMIT PAYMENT VERIFICATION
   btnSubmitPayment.addEventListener("click", function() {
     if (!uploadedScreenshotDataUrl) {
-      alert("Please upload the payment screenshot before submitting.");
+      showStep2Error("Please upload the payment screenshot before submitting.");
+      uploadDropzone?.focus?.();
       return;
     }
+    clearStep2Error();
 
     const name = nameInput.value.trim();
     const phone = `${countryCodeSelect.value} ${phoneInput.value.trim()}`;

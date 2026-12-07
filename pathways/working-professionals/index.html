@@ -574,12 +574,22 @@ schema_ld: |
   const greeting = document.getElementById("pw-greeting");
   const gate = document.getElementById("pw-form-gate");
 
+  const escapeHtml = (str) => String(str || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+
   if (hasData) {
     greeting.hidden = false;
     document.getElementById("pw-name").textContent = params.get("name") || "there";
     const q1=params.get("q1"), q2=params.get("q2"), q3=params.get("q3");
-    document.getElementById("pw-msg").innerHTML =
-      `With <b>${q1||"your"}</b> experience in <b>${q2||"IT"}</b>, here's how to add <b>${q3||"new skills"}</b> to your profile.`;
+    const msgEl = document.getElementById("pw-msg");
+    msgEl.innerHTML =
+      `With <b>${escapeHtml(q1||"your")}</b> experience in <b>${escapeHtml(q2||"IT")}</b>, here's how to add <b>${escapeHtml(q3||"new skills")}</b> to your profile.`;
+    if (params.get("submitted") === "1") {
+      const okBanner = document.createElement("p");
+      okBanner.setAttribute("role", "status");
+      okBanner.style.cssText = "margin:0.6rem 0 0;padding:8px 12px;border-radius:8px;background:#ecfdf5;color:#166534;font-size:0.86rem;font-weight:700;display:inline-block;";
+      okBanner.textContent = "✓ Personalized plan request submitted! We will also send a copy to your Email & WhatsApp.";
+      msgEl.after(okBanner);
+    }
 
     // Answer chips (dynamic from params)
     const chipWrap = document.getElementById("pw-chips");
@@ -587,7 +597,7 @@ schema_ld: |
       const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
       ["q1","q2","q3"].forEach(k=>{                 // show 3 answers as chips
         const v = params.get(k);
-        if (v) { const c=document.createElement("span"); c.className="pw-chip"; c.innerHTML=tick+v; chipWrap.appendChild(c); }
+        if (v) { const c=document.createElement("span"); c.className="pw-chip"; c.innerHTML=tick+escapeHtml(v); chipWrap.appendChild(c); }
       });
     }
 
@@ -604,6 +614,12 @@ schema_ld: |
         sec.hidden = false; // Show all if no matches
       }
     });
+    if (!matched && need && chipWrap) {
+      const noteEl = document.createElement("div");
+      noteEl.style.cssText = "font-size:0.82rem;color:#475569;margin-top:0.5rem;";
+      noteEl.textContent = "Showing all recommended roadmap modules for your profile.";
+      chipWrap.after(noteEl);
+    }
   } else {
     gate.classList.add("open");
     let currentStep = 0;
@@ -652,17 +668,18 @@ schema_ld: |
           <h3 class="pw-q">Where should we send your plan?</h3>
           <form id="pw-details-form" class="pw-opts" style="gap: 0;">
             <div class="pw-field">
-              <label>Full Name *</label>
-              <input type="text" id="inp-name" required placeholder="John Doe" autocomplete="name">
+              <label for="inp-name">Full Name *</label>
+              <input type="text" id="inp-name" required placeholder="Enter your full name" autocomplete="name">
             </div>
             <div class="pw-field">
-              <label>Email *</label>
-              <input type="email" id="inp-email" required placeholder="john@example.com" autocomplete="email">
+              <label for="inp-email">Email *</label>
+              <input type="email" id="inp-email" required placeholder="Enter your email address" autocomplete="email">
             </div>
             <div class="pw-field">
-              <label>Mobile / WhatsApp *</label>
-              <input type="tel" id="inp-phone" required placeholder="+91 99999 99999" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*">
+              <label for="inp-phone">Mobile / WhatsApp *</label>
+              <input type="tel" id="inp-phone" required placeholder="Enter 10-digit WhatsApp number" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*">
             </div>
+            <div id="pw-form-error" role="alert" aria-live="assertive" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:10px;"></div>
             <button type="submit" class="pw-submit-btn">Get my personalized plan →</button>
             <button type="button" class="pw-back" id="pw-back-btn">← Back</button>
             <p class="pw-note">🔒 We value your privacy. Your details are securely transmitted only to prepare and deliver your personalized study roadmap.</p>
@@ -670,11 +687,19 @@ schema_ld: |
         `;
 
         const form = document.getElementById("pw-details-form");
-        form.addEventListener("submit", (e) => {
+        const errBox = document.getElementById("pw-form-error");
+        const submitBtn = form.querySelector(".pw-submit-btn");
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
-          answers.name = document.getElementById("inp-name").value;
-          answers.email = document.getElementById("inp-email").value;
-          answers.phone = document.getElementById("inp-phone").value;
+          if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+          answers.name = document.getElementById("inp-name").value.trim();
+          answers.email = document.getElementById("inp-email").value.trim();
+          answers.phone = document.getElementById("inp-phone").value.trim();
+
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Preparing your plan...";
+          }
 
           const payload = {
             _subject: Persona + " plan request",
@@ -704,21 +729,35 @@ schema_ld: |
             payload._webhookSent = true;
           }
 
-          fetch(FORMSUBMIT, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            body: JSON.stringify(payload)
-          }).catch(() => {}).finally(() => {
+          try {
+            const res = await fetch(FORMSUBMIT, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error("Submission failed");
+            const data = await res.json().catch(() => ({}));
+            if (data.success === "false" || data.success === false) throw new Error("Rejected");
             const p = new URLSearchParams();
-            p.set("name", answers.name.trim().split(/\s+/)[0]);
+            p.set("name", answers.name.split(/\s+/)[0]);
             p.set("q1", answers.q1);
             p.set("q2", answers.q2);
             p.set("q3", answers.q3);
+            p.set("submitted", "1");
             window.location.href = PATH + "?" + p.toString();
-          });
+          } catch (_) {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Get my personalized plan →";
+            }
+            if (errBox) {
+              errBox.textContent = "Unable to send your plan right now. Please check your connection and try again, or contact us on WhatsApp (+91 9160949996).";
+              errBox.style.display = "block";
+            }
+          }
         });
 
         const back = document.getElementById("pw-back-btn");

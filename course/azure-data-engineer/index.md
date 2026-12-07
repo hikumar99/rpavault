@@ -41,8 +41,8 @@ payment_inr_url: "https://tally.so/r/waa7gZ"
 payment_usd_url: "https://tally.so/r/waa7gZ"
 next_batch: "New cohort starting soon — enroll now"
 
-whatsapp_group_url: "/go/azure-data-engineer-whatsapp"
-whatsapp_jobs_url: "/go/remote-jobs-whatsapp"
+whatsapp_group_url: "/go/microsoft-azure-whatsapp/"
+whatsapp_jobs_url: "/go/it-remote-openings-whatsapp/"
 syllabus_pdf: "/assets/docs/azure-data-engineer-syllabus.pdf"
 
 fit_check:

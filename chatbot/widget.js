@@ -138,6 +138,18 @@
     whatsapp: '<svg viewBox="0 0 32 32" width="16" height="16" fill="currentColor"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.1.6 4.2 1.7 6L4 29l8.2-1.6c1.2.6 2.5.9 3.8.9 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.2 0-2.4-.3-3.5-.8l-.6-.3-4.9 1 1-4.7-.3-.6c-.7-1.2-1-2.6-1-4 0-5.2 4.2-9.4 9.4-9.4s9.4 4.2 9.4 9.4-4.3 9.4-9.5 9.4zm5.2-7c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.8-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.6 1.1 2.8c.1.2 1.9 2.9 4.6 4.1.6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.2-.3-.3-.6-.4z"/></svg>'
   };
 
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function safeUrl(raw) {
+    const val = String(raw || "").trim();
+    if (/^(https?:\/\/|\/)/i.test(val)) return val;
+    return "#";
+  }
+
   // --- UI Builder ---
   function buildChatMarkup(isFullPage) {
     return `
@@ -148,19 +160,19 @@
             <div class="rpav-online-dot"></div>
           </div>
           <div class="rpav-header-info">
-            <h3>${CONFIG.botName}</h3>
-            <p>${CONFIG.botSubtitle}</p>
+            <h3>${escapeHtml(CONFIG.botName)}</h3>
+            <p>${escapeHtml(CONFIG.botSubtitle)}</p>
           </div>
         </div>
         <div class="rpav-header-actions">
-          ${!isFullPage ? `<button class="rpav-icon-btn" id="rpav-btn-close" title="Close">${ICONS.close}</button>` : ""}
+          ${!isFullPage ? `<button type="button" class="rpav-icon-btn" id="rpav-btn-close" title="Close" aria-label="Close AI chat">${ICONS.close}</button>` : ""}
         </div>
       </div>
 
-      <div class="rpav-messages" id="rpav-messages-list">
+      <div class="rpav-messages" id="rpav-messages-list" aria-live="polite">
         <div class="rpav-msg rpav-msg-bot">
           <div class="rpav-bubble">
-            👋 Hello! I'm RPAVault's AI assistant, here to guide you across our <strong>Enterprise Automations</strong>, <strong>IT Consulting & Services</strong>, and <strong>Training programs</strong> (courses, fees, batches, and placements).
+            👋 Hello! I'm RPAVault's AI assistant, here to guide you across our <strong>Enterprise Automations</strong>, <strong>IT Consulting &amp; Services</strong>, and <strong>Training programs</strong> (courses, fees, batches, and placements).
             <br/><br/>
             Before we start — <strong>what's your name?</strong> 😊
           </div>
@@ -172,14 +184,15 @@
         ${CONFIG.starterChips
           .map(function (chip) {
             const isWa = chip.includes("WhatsApp");
-            return `<button class="rpav-chip ${isWa ? "rpav-chip-wa" : ""}" data-question="${chip}">${isWa ? ICONS.whatsapp + " " : ""}${chip}</button>`;
+            const safeChip = escapeHtml(chip);
+            return `<button type="button" class="rpav-chip ${isWa ? "rpav-chip-wa" : ""}" data-question="${safeChip}">${isWa ? ICONS.whatsapp + " " : ""}${safeChip}</button>`;
           })
           .join("")}
       </div>
 
       <div class="rpav-footer">
-        <input type="text" class="rpav-input-box" id="rpav-input" placeholder="Ask a question..." autocomplete="off" />
-        <button class="rpav-send-btn" id="rpav-btn-send" title="Send">${ICONS.send}</button>
+        <input type="text" class="rpav-input-box" id="rpav-input" placeholder="Ask a question..." aria-label="Ask RPAVault AI a question" autocomplete="off" />
+        <button type="button" class="rpav-send-btn" id="rpav-btn-send" title="Send" aria-label="Send message">${ICONS.send}</button>
       </div>
     `;
   }
@@ -196,13 +209,20 @@
       trackAnalyticsEvent("chat_open", { trigger: "standalone_page" });
     } else {
       // 2. Floating Bubble Mode
-      const launcher = document.createElement("div");
+      const launcher = document.createElement("button");
+      launcher.type = "button";
       launcher.id = "rpav-bubble-launcher";
       launcher.title = "Chat with RPA Career Counselor";
-      launcher.innerHTML = `${ICONS.chat}<div id="rpav-bubble-badge"></div>`;
+      launcher.setAttribute("aria-label", "Chat with RPAVault AI Career Counselor");
+      launcher.setAttribute("aria-expanded", "false");
+      launcher.innerHTML = `${ICONS.chat}<div id="rpav-bubble-badge" aria-hidden="true"></div>`;
 
       const modal = document.createElement("div");
       modal.id = "rpav-chat-modal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-label", "RPAVault AI Assistant");
+      modal.setAttribute("aria-hidden", "true");
       modal.innerHTML = buildChatMarkup(false);
 
       document.body.appendChild(launcher);
@@ -221,31 +241,64 @@
       updateLauncherPosition();
       window.addEventListener("resize", updateLauncherPosition);
 
+      function closeModalAndRestoreFocus() {
+        if (!modal.classList.contains("rpav-open")) return;
+        modal.classList.remove("rpav-open");
+        modal.setAttribute("aria-hidden", "true");
+        launcher.style.display = "flex";
+        launcher.setAttribute("aria-expanded", "false");
+        updateLauncherPosition();
+        launcher.focus();
+      }
+
       launcher.addEventListener("click", function () {
         const isOpen = modal.classList.contains("rpav-open");
         if (isOpen) {
-          modal.classList.remove("rpav-open");
-          launcher.style.display = "flex";
+          closeModalAndRestoreFocus();
         } else {
           modal.classList.add("rpav-open");
+          modal.setAttribute("aria-hidden", "false");
           launcher.style.display = "none";
+          launcher.setAttribute("aria-expanded", "true");
           const badge = document.getElementById("rpav-bubble-badge");
           if (badge) badge.style.display = "none";
           trackAnalyticsEvent("chat_open", { trigger: "floating_bubble" });
           setTimeout(function () {
-            focusInputOnDesktop();
+            if (!isTouchOrMobile() && inputField) {
+              inputField.focus();
+            } else {
+              const btnClose = document.getElementById("rpav-btn-close");
+              if (btnClose) btnClose.focus();
+            }
           }, 250);
         }
       });
 
       const closeBtn = document.getElementById("rpav-btn-close");
       if (closeBtn) {
-        closeBtn.addEventListener("click", function () {
-          modal.classList.remove("rpav-open");
-          launcher.style.display = "flex";
-          updateLauncherPosition();
-        });
+        closeBtn.addEventListener("click", closeModalAndRestoreFocus);
       }
+
+      document.addEventListener("keydown", function (e) {
+        if (!modal.classList.contains("rpav-open")) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeModalAndRestoreFocus();
+        } else if (e.key === "Tab") {
+          const focusables = modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])');
+          if (focusables.length > 0) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      });
     }
 
     messagesList = container.querySelector("#rpav-messages-list");
@@ -301,21 +354,22 @@
       });
     }
 
-    // Formats markdown links, bare URLs, and bold text into clickable HTML elements
+    // Formats markdown links, bare URLs, and bold text safely (escapes raw HTML first)
     function formatBubbleContent(text) {
       if (!text) return "";
-      let formatted = text;
+      let formatted = escapeHtml(text);
 
       // 1. Convert Markdown links: [Title](url) -> <a href="url" target="_blank" rel="noopener" class="rpav-link">Title</a>
       formatted = formatted.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s\)]+)\)/g, function(_, label, url) {
-        return `<a href="${url}" target="_blank" rel="noopener" class="rpav-link">${label}</a>`;
+        const cleanHref = escapeHtml(safeUrl(url));
+        return `<a href="${cleanHref}" target="_blank" rel="noopener" class="rpav-link">${label}</a>`;
       });
 
       // 2. Convert Markdown bold: **text** -> <strong>text</strong>
       formatted = formatted.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 
       // 3. Convert bare URLs (that are not already inside an href="...") into clickable links
-      formatted = formatted.replace(/(^|[^">])(https?:\/\/[a-zA-Z0-9\-._~:/?#[\]@!$&'()*+,;=%]+)/g, function(match, prefix, fullUrl) {
+      formatted = formatted.replace(/(^|[\s(>])(https?:\/\/[a-zA-Z0-9\-._~:/?#[\]@!$&'()*+,;=%]+)/g, function(match, prefix, fullUrl) {
         let url = fullUrl;
         let trailingPunct = "";
         const punctMatch = url.match(/[.,;:?!)]+$/);
@@ -323,7 +377,8 @@
           trailingPunct = punctMatch[0];
           url = url.slice(0, -trailingPunct.length);
         }
-        return `${prefix}<a href="${url}" target="_blank" rel="noopener" class="rpav-link">${url}</a>${trailingPunct}`;
+        const cleanHref = escapeHtml(safeUrl(url));
+        return `${prefix}<a href="${cleanHref}" target="_blank" rel="noopener" class="rpav-link">${url}</a>${trailingPunct}`;
       });
 
       // 4. Convert newlines to <br/>
@@ -332,17 +387,21 @@
       return formatted;
     }
 
-    // Append Message helper
-    function appendMessage(text, role) {
+    // Append Message helper (trustedHtml should ONLY be passed for internal static markup)
+    function appendMessage(text, role, trustedHtml) {
       const msgDiv = document.createElement("div");
       msgDiv.className = "rpav-msg " + (role === "user" ? "rpav-msg-user" : "rpav-msg-bot");
 
-      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      msgDiv.innerHTML = `
-        <div class="rpav-bubble">${formatBubbleContent(text)}</div>
-        <span class="rpav-msg-time">${timeStr}</span>
-      `;
+      const bubble = document.createElement("div");
+      bubble.className = "rpav-bubble";
+      bubble.innerHTML = trustedHtml ? text : formatBubbleContent(text);
 
+      const timeEl = document.createElement("span");
+      timeEl.className = "rpav-msg-time";
+      timeEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      msgDiv.appendChild(bubble);
+      msgDiv.appendChild(timeEl);
       messagesList.appendChild(msgDiv);
       scrollToBottom();
     }
@@ -383,27 +442,42 @@
         <p style="margin: 0; font-size: 12.5px; color: #475569;">
           Leave your WhatsApp or email below and we will deliver the detailed curriculum and career roadmap document directly to you:
         </p>
-        <input type="text" id="rpav-lead-name" placeholder="Your Name" value="${sessionStorage.getItem('rpav_user_name') || ''}" required />
-        <input type="tel" id="rpav-lead-phone" placeholder="WhatsApp Phone Number (e.g. 9876543210)" required />
-        <input type="email" id="rpav-lead-email" placeholder="Email Address" required />
+        <input type="text" id="rpav-lead-name" placeholder="Your Name" aria-label="Your Name" required />
+        <input type="tel" id="rpav-lead-phone" placeholder="WhatsApp Phone Number (e.g. 9876543210)" aria-label="WhatsApp Phone Number" required />
+        <input type="email" id="rpav-lead-email" placeholder="Email Address" aria-label="Email Address" required />
+        <div class="rpav-lead-error" id="rpav-lead-error" role="alert" aria-live="assertive" style="display: none;"></div>
         <button type="button" class="rpav-lead-btn" id="rpav-lead-submit">
           Send Me the Document
         </button>
       `;
 
+      const nameInputEl = leadDiv.querySelector("#rpav-lead-name");
+      if (nameInputEl) {
+        nameInputEl.value = sessionStorage.getItem("rpav_user_name") || "";
+      }
+
       messagesList.appendChild(leadDiv);
       scrollToBottom();
 
       const submitBtn = leadDiv.querySelector("#rpav-lead-submit");
+      const errorBox = leadDiv.querySelector("#rpav-lead-error");
       submitBtn.addEventListener("click", function () {
         const name = (leadDiv.querySelector("#rpav-lead-name").value || "").trim();
         const phone = (leadDiv.querySelector("#rpav-lead-phone").value || "").trim();
+        const digitsOnly = phone.replace(/\D/g, "");
         const email = (leadDiv.querySelector("#rpav-lead-email").value || "").trim();
 
-        if (!name || phone.length < 10 || !email.includes("@")) {
-          alert("Please enter your name, valid WhatsApp number (at least 10 digits), and email.");
+        if (!name || digitsOnly.length < 10 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          if (errorBox) {
+            errorBox.textContent = "Please enter your name, a valid 10-digit WhatsApp number, and a valid email address.";
+            errorBox.style.display = "block";
+          }
+          if (!name) leadDiv.querySelector("#rpav-lead-name").focus();
+          else if (digitsOnly.length < 10) leadDiv.querySelector("#rpav-lead-phone").focus();
+          else leadDiv.querySelector("#rpav-lead-email").focus();
           return;
         }
+        if (errorBox) errorBox.style.display = "none";
 
         submitBtn.disabled = true;
         submitBtn.textContent = "Sending...";
@@ -470,9 +544,7 @@
         if (typeof window.rpvEnrichPayload === "function") {
           try {
             enrichedPayload = window.rpvEnrichPayload(baseLeadPayload);
-          } catch (e) {
-            console.warn("Telemetry enrichment notice:", e);
-          }
+          } catch (e) {}
         } else {
           // Self-contained fallback telemetry if script.js enrichPayload is not yet ready
           try {
@@ -496,9 +568,7 @@
               "Content-Type": "text/plain"
             },
             body: JSON.stringify(enrichedPayload)
-          }).catch(function (err) {
-            console.warn("Google Sheet webhook notice:", err);
-          });
+          }).catch(function () {});
         }
 
         // 5. Submit to FormSubmit.co AJAX (captures all 20+ details + delivers full email to inbox)
@@ -510,9 +580,7 @@
               Accept: "application/json"
             },
             body: JSON.stringify(enrichedPayload)
-          }).catch(function (err) {
-            console.warn("FormSubmit notice:", err);
-          });
+          }).catch(function () {});
         }
 
         // 4. Submit to Cloudflare Backend to update Notion Session Page
@@ -529,11 +597,15 @@
           })
         }).catch(function () {});
 
+        const safeName = escapeHtml(name);
+        const safeContact = escapeHtml(email || phone);
+        const safeWa = escapeHtml(safeUrl(waUrl));
+
         // 4. Update UI with success badge
         leadDiv.innerHTML = `
-          <div class="rpav-lead-success">
-            ✅ Thank you, <strong>${name}</strong>!<br/>
-            Your details have been received. We'll deliver the detailed roadmap to ${email || phone}!
+          <div class="rpav-lead-success" role="status">
+            ✅ Thank you, <strong>${safeName}</strong>!<br/>
+            Your details have been received. We'll deliver the detailed roadmap to ${safeContact}!
           </div>
         `;
         scrollToBottom();
@@ -547,7 +619,7 @@
           promptDiv.className = "rpav-msg rpav-msg-bot";
           promptDiv.innerHTML = `
             <div class="rpav-bubble">
-              ⚡ <strong>Would you like an instant reply on WhatsApp right now, ${name}?</strong>
+              ⚡ <strong>Would you like an instant reply on WhatsApp right now, ${safeName}?</strong>
               <div class="rpav-wa-prompt-buttons">
                 <button type="button" class="rpav-btn-wa-confirm" id="rpav-btn-wa-yes">
                   ${ICONS.whatsapp} Yes, Chat on WhatsApp Now
@@ -569,13 +641,13 @@
             trackAnalyticsEvent("chat_whatsapp_click", { source: "lead_prompt" });
             promptDiv.querySelector(".rpav-wa-prompt-buttons").remove();
             appendMessage("Yes, connect on WhatsApp", "user");
-            const botReply = `Awesome, ${name}! Click below to chat directly with us on WhatsApp:<br/><br/>
-              <a href="${waUrl}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
+            const botReply = `Awesome, ${safeName}! Click below to chat directly with us on WhatsApp:<br/><br/>
+              <a href="${safeWa}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
                 ${ICONS.whatsapp} Open WhatsApp Chat (+91 9160949996)
               </a>`;
-            appendMessage(botReply, "bot");
+            appendMessage(botReply, "bot", true);
             sessionStorage.removeItem("rpav_awaiting_wa_confirm");
-            window.open(waUrl, "_blank");
+            window.open(waUrl, "_blank", "noopener,noreferrer");
           });
 
           noBtn.addEventListener("click", function () {
@@ -623,11 +695,11 @@
       appendMessage("💬 Connect on WhatsApp", "user");
 
       const replyHtml = `You can connect directly with our senior team on WhatsApp for an instant reply:<br/><br/>
-        <a href="${waUrl}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
+        <a href="${escapeHtml(safeUrl(waUrl))}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
           ${ICONS.whatsapp} Chat on WhatsApp (+91 9160949996)
         </a>`;
 
-      appendMessage(replyHtml, "bot");
+      appendMessage(replyHtml, "bot", true);
 
       const history = getHistory();
       history.push({ role: "user", text: "💬 Connect on WhatsApp" });
@@ -665,11 +737,11 @@
         appendMessage(text, "user");
         if (isYes) {
           const botReply = `Awesome! Click below to open WhatsApp with your inquiry pre-filled:<br/><br/>
-            <a href="${waUrl}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
+            <a href="${escapeHtml(safeUrl(waUrl))}" target="_blank" rel="noopener" class="rpav-wa-action-btn">
               ${ICONS.whatsapp} Open WhatsApp Chat (+91 9160949996)
             </a>`;
-          appendMessage(botReply, "bot");
-          window.open(waUrl, "_blank");
+          appendMessage(botReply, "bot", true);
+          window.open(waUrl, "_blank", "noopener,noreferrer");
         } else {
           appendMessage("No problem! Our senior advisor will review your request and connect with you shortly. Feel free to ask any other questions here in the meantime!", "bot");
         }
@@ -701,9 +773,10 @@
           sessionStorage.setItem("rpav_user_name", cleanName);
           appendMessage(text, "user");
 
-          const greetingReply = `Nice to meet you, <strong>${cleanName}</strong>! 🎉<br/><br/>Whether you're exploring career transitions from a non-IT background, upskilling after a career gap, or looking for enterprise services, I'm here to help.<br/><br/>So, ${cleanName}, <strong>what would you like to know first?</strong>`;
+          const safeCleanName = escapeHtml(cleanName);
+          const greetingReply = `Nice to meet you, <strong>${safeCleanName}</strong>! 🎉<br/><br/>Whether you're exploring career transitions from a non-IT background, upskilling after a career gap, or looking for enterprise services, I'm here to help.<br/><br/>So, ${safeCleanName}, <strong>what would you like to know first?</strong>`;
 
-          appendMessage(greetingReply, "bot");
+          appendMessage(greetingReply, "bot", true);
           const history = getHistory();
           history.push({ role: "user", text: `My name is ${cleanName}` });
           history.push({ role: "model", text: `Nice to meet you, ${cleanName}! What would you like to know first?` });
@@ -754,6 +827,10 @@
             pageContext: pageContext
           })
         });
+
+        if (!response.ok) {
+          throw new Error("API status " + response.status);
+        }
 
         const data = await response.json();
         removeTypingIndicator();

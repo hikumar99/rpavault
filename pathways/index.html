@@ -216,7 +216,13 @@ description: Choose your profile, complete a quick fit-check, and get a customiz
   let currentStep = 0;
   let answers = { q1: "", q2: "", q3: "", name: "", email: "", phone: "" };
 
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  let lastFocus = null;
   function openQuiz(key) {
+    lastFocus = document.activeElement;
     active = QUIZ[key];
     currentStep = 0;
     answers = { q1: "", q2: "", q3: "", name: "", email: "", phone: "" };
@@ -224,16 +230,33 @@ description: Choose your profile, complete a quick fit-check, and get a customiz
     gate.classList.add("open");
     document.body.style.overflow = "hidden";
     renderStep();
+    const firstCtrl = gate.querySelector("#pw-modal-close, .pw-opt, input");
+    if (firstCtrl) setTimeout(() => firstCtrl.focus(), 40);
   }
 
   function closeQuiz() {
     gate.classList.remove("open");
     document.body.style.overflow = "";
     active = null;
+    lastFocus?.focus?.();
   }
 
   openTrigger.addEventListener("click", () => openQuiz("_picker"));
   closeBtn.addEventListener("click", closeQuiz);
+  document.addEventListener("keydown", (e) => {
+    if (!gate.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeQuiz();
+    } else if (e.key === "Tab") {
+      const focusables = Array.from(gate.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el => el.offsetParent !== null);
+      if (focusables.length > 0) {
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }
+  });
 
   // Hook card clicks
   document.querySelectorAll(".pw-path-card").forEach(card => {
@@ -308,17 +331,18 @@ description: Choose your profile, complete a quick fit-check, and get a customiz
           <h3 class="pw-q">Where should we send your plan?</h3>
           <form id="pw-details-form" class="pw-opts" style="gap: 0;">
             <div class="pw-field">
-              <label>Full Name *</label>
-              <input type="text" id="inp-name" required placeholder="John Doe" autocomplete="name">
+              <label for="inp-name">Full Name *</label>
+              <input type="text" id="inp-name" required placeholder="Enter your full name" autocomplete="name">
             </div>
             <div class="pw-field">
-              <label>Email *</label>
-              <input type="email" id="inp-email" required placeholder="john@example.com" autocomplete="email">
+              <label for="inp-email">Email *</label>
+              <input type="email" id="inp-email" required placeholder="Enter your email address" autocomplete="email">
             </div>
             <div class="pw-field">
-              <label>Mobile / WhatsApp *</label>
-              <input type="tel" id="inp-phone" required placeholder="+91 99999 99999" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*">
+              <label for="inp-phone">Mobile / WhatsApp *</label>
+              <input type="tel" id="inp-phone" required placeholder="Enter 10-digit WhatsApp number" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*">
             </div>
+            <div id="pw-form-error" role="alert" aria-live="assertive" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:10px;"></div>
             <button type="submit" class="pw-submit-btn">Get my personalized plan →</button>
             <button type="button" class="pw-back" id="pw-back-btn">← Back</button>
             <p class="pw-note">🔒 We value your privacy. Your details are securely transmitted only to prepare and deliver your personalized study roadmap.</p>
@@ -326,11 +350,19 @@ description: Choose your profile, complete a quick fit-check, and get a customiz
         `;
 
         const form = document.getElementById("pw-details-form");
-        form.addEventListener("submit", (e) => {
+        const errBox = document.getElementById("pw-form-error");
+        const submitBtn = form.querySelector(".pw-submit-btn");
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
-          answers.name = document.getElementById("inp-name").value;
-          answers.email = document.getElementById("inp-email").value;
-          answers.phone = document.getElementById("inp-phone").value;
+          if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+          answers.name = document.getElementById("inp-name").value.trim();
+          answers.email = document.getElementById("inp-email").value.trim();
+          answers.phone = document.getElementById("inp-phone").value.trim();
+
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Preparing your plan...";
+          }
 
           const payload = {
             _subject: active.persona + " plan request",
@@ -360,21 +392,35 @@ description: Choose your profile, complete a quick fit-check, and get a customiz
             payload._webhookSent = true;
           }
 
-          fetch(FORMSUBMIT, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            body: JSON.stringify(payload)
-          }).catch(() => {}).finally(() => {
+          try {
+            const res = await fetch(FORMSUBMIT, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error("Submission failed");
+            const data = await res.json().catch(() => ({}));
+            if (data.success === "false" || data.success === false) throw new Error("Rejected");
             const p = new URLSearchParams();
-            p.set("name", answers.name.trim().split(/\s+/)[0]);
+            p.set("name", answers.name.split(/\s+/)[0]);
             p.set("q1", answers.q1);
             p.set("q2", answers.q2);
             p.set("q3", answers.q3);
+            p.set("submitted", "1");
             window.location.href = active.path + "?" + p.toString();
-          });
+          } catch (_) {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Get my personalized plan →";
+            }
+            if (errBox) {
+              errBox.textContent = "Unable to send your plan right now. Please check your connection and try again, or contact us on WhatsApp (+91 9160949996).";
+              errBox.style.display = "block";
+            }
+          }
         });
 
         document.getElementById("pw-back-btn").addEventListener("click", () => {

@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Content Manager | RPAVault</title>
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
   </head>
   <body>
     <!-- Custom HTML Banner Block (Moved to floating sidebar) -->
@@ -14,10 +16,10 @@
       </div>
       <div style="height: 1px !important; background: #e5e5e7 !important; width: 100% !important;"></div>
       <div id="custom-html-container" style="display: flex !important; flex-direction: column !important; gap: 0.75rem !important; width: 100% !important;">
-        <button id="open-guide-btn" style="background: #1d1d1f !important; color: #ffffff !important; border: none !important; border-radius: 8px !important; padding: 8px 12px !important; font-size: 0.8rem !important; font-weight: 700 !important; cursor: pointer !important; transition: all 0.2s ease-in-out !important; width: 100% !important; text-align: left !important;">
+        <button type="button" id="open-guide-btn" style="background: #1d1d1f !important; color: #ffffff !important; border: none !important; border-radius: 8px !important; padding: 8px 12px !important; font-size: 0.8rem !important; font-weight: 700 !important; cursor: pointer !important; transition: all 0.2s ease-in-out !important; width: 100% !important; text-align: left !important;">
           💡 Admin & Course Guide
         </button>
-        <button id="open-insights-btn" style="background: #0058b0 !important; color: #ffffff !important; border: none !important; border-radius: 8px !important; padding: 8px 12px !important; font-size: 0.8rem !important; font-weight: 700 !important; cursor: pointer !important; transition: all 0.2s ease-in-out !important; width: 100% !important; text-align: left !important;">
+        <button type="button" id="open-insights-btn" style="background: #0058b0 !important; color: #ffffff !important; border: none !important; border-radius: 8px !important; padding: 8px 12px !important; font-size: 0.8rem !important; font-weight: 700 !important; cursor: pointer !important; transition: all 0.2s ease-in-out !important; width: 100% !important; text-align: left !important;">
           📊 View Search Insights
         </button>
       </div>
@@ -29,13 +31,13 @@
         <!-- Modal Header -->
         <div style="padding: 20px 24px; border-bottom: 1px solid #e5e5e7; display: flex; justify-content: space-between; align-items: center;">
           <h2 style="margin: 0; font-size: 1.3rem; font-weight: 800; color: #1d1d1f;">📊 Student Search Queries (Past 5 Years)</h2>
-          <button id="close-insights-btn" style="background: none; border: none; font-size: 1.8rem; font-weight: 300; cursor: pointer; color: #86868b; line-height: 1 !important;">&times;</button>
+          <button type="button" id="close-insights-btn" aria-label="Close Search Insights" style="background: none; border: none; font-size: 1.8rem; font-weight: 300; cursor: pointer; color: #86868b; line-height: 1 !important;">&times;</button>
         </div>
         <!-- Modal Content -->
         <div style="padding: 24px; overflow-y: auto; flex: 1; background: #f5f5f7;">
           <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
             <span id="insights-status" style="font-size: 0.88rem; color: #86868b; font-weight: 600;">Loading database queries...</span>
-            <button id="refresh-insights-btn" style="background: #e6f0fa; color: #0058b0; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: background 0.2s;">🔄 Refresh Data</button>
+            <button type="button" id="refresh-insights-btn" style="background: #e6f0fa; color: #0058b0; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: background 0.2s;">🔄 Refresh Data</button>
           </div>
           
           <table style="width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
@@ -60,7 +62,7 @@
         <!-- Modal Header -->
         <div style="padding: 20px 24px; border-bottom: 1px solid #e5e5e7; display: flex; justify-content: space-between; align-items: center;">
           <h2 style="margin: 0; font-size: 1.25rem; font-weight: 850; color: #1d1d1f;">💡 Admin & Course Guide</h2>
-          <button id="close-guide-btn" style="background: none; border: none; font-size: 1.8rem; font-weight: 300; cursor: pointer; color: #86868b; line-height: 1 !important;">&times;</button>
+          <button type="button" id="close-guide-btn" aria-label="Close Admin Guide" style="background: none; border: none; font-size: 1.8rem; font-weight: 300; cursor: pointer; color: #86868b; line-height: 1 !important;">&times;</button>
         </div>
         <!-- Modal Content -->
         <div style="padding: 24px; overflow-y: auto; flex: 1; background: #ffffff; line-height: 1.55;">
@@ -96,8 +98,8 @@
 
       // Shared header & footer layout wrapper function for a perfect preview
       function wrapWithLayout(bodyHtml, titleText) {
-        var headerHtml = '<header class="site-header"><div class="container header-inner"><a class="brand" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><nav class="site-nav"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/about.html">About</a><a class="nav-link" href="/consulting.html">Consulting</a><a class="nav-link" href="/enterprise-automation.html">Enterprise Automation</a><a class="nav-link" href="/trainings.html">Trainings</a><a class="nav-link" href="/courses.html">IT Courses</a><a class="nav-link" href="/contact.html">Contact</a><a class="nav-cta" href="/request-callback.html">Request Callback</a></nav></div></header>';
-        var footerHtml = '<footer class="site-footer"><div class="container footer-grid"><div class="footer-brand"><a class="brand footer-logo" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault-white.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><p>RPAVault is a consultancy, staffing, and enterprise automation partner. We place the right professionals in corporate teams, build end-to-end RPA and AI-agent automations, and deliver training across all major IT courses.</p></div><div class="footer-col"><h3>Quick Links</h3><a href="/">Home</a><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/blog.html">Blog</a></div><div class="footer-col"><h3>Services</h3><a href="/consulting.html">Consulting</a><a href="/enterprise-automation.html">Enterprise Automation</a><a href="/trainings.html">Trainings</a><a href="/courses.html">IT Courses</a></div><div class="footer-col"><h3>Contact</h3><a href="mailto:info@rpavault.com">info@rpavault.com</a><p>Hyderabad, Telangana, India</p></div></div><div class="container footer-bottom"><p>© 2026 RPAVault. All rights reserved.</p></div></footer>';
+        var headerHtml = '<header class="site-header"><div class="container header-inner"><a class="brand" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><nav class="site-nav"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/about/">About</a><a class="nav-link" href="/consulting/">Consulting</a><a class="nav-link" href="/enterprise-automation/">Enterprise Automation</a><a class="nav-link" href="/training/">Training</a><a class="nav-link" href="/courses/">IT Courses</a><a class="nav-link" href="/contact/">Contact</a><a class="nav-cta" href="/contact/">Request Callback</a></nav></div></header>';
+        var footerHtml = '<footer class="site-footer"><div class="container footer-grid"><div class="footer-brand"><a class="brand footer-logo" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault-white.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><p>RPAVault is a consultancy, staffing, and enterprise automation partner. We place the right professionals in corporate teams, build end-to-end RPA and AI-agent automations, and deliver training across all major IT courses.</p></div><div class="footer-col"><h3>Quick Links</h3><a href="/">Home</a><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/blog/">Blog</a></div><div class="footer-col"><h3>Services</h3><a href="/consulting/">Consulting</a><a href="/enterprise-automation/">Enterprise Automation</a><a href="/training/">Training</a><a href="/courses/">IT Courses</a></div><div class="footer-col"><h3>Contact</h3><a href="mailto:info@rpavault.com">info@rpavault.com</a><p>Hyderabad, Telangana, India</p></div></div><div class="container footer-bottom"><p>© ' + new Date().getFullYear() + ' RPAVault. All rights reserved.</p></div></footer>';
         
         return h('div', {},
           h('div', { dangerouslySetInnerHTML: { __html: headerHtml } }),
@@ -142,8 +144,8 @@
           var entry = this.props.entry;
           var widgetFor = this.props.widgetFor;
           
-          var headerHtml = '<header class="site-header"><div class="container header-inner"><a class="brand" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><nav class="site-nav"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/about.html">About</a><a class="nav-link" href="/consulting.html">Consulting</a><a class="nav-link" href="/enterprise-automation.html">Enterprise Automation</a><a class="nav-link" href="/trainings.html">Trainings</a><a class="nav-link" href="/courses.html">IT Courses</a><a class="nav-link" href="/contact.html">Contact</a><a class="nav-cta" href="/request-callback.html">Request Callback</a></nav></div></header>';
-          var footerHtml = '<footer class="site-footer"><div class="container footer-grid"><div class="footer-brand"><a class="brand footer-logo" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault-white.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><p>RPAVault is a consultancy, staffing, and enterprise automation partner.</p></div><div class="footer-col"><h3>Quick Links</h3><a href="/">Home</a><a href="/about.html">About</a><a href="/contact.html">Contact</a></div></div></footer>';
+          var headerHtml = '<header class="site-header"><div class="container header-inner"><a class="brand" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><nav class="site-nav"><a class="nav-link" href="/">Home</a><a class="nav-link" href="/about/">About</a><a class="nav-link" href="/consulting/">Consulting</a><a class="nav-link" href="/enterprise-automation/">Enterprise Automation</a><a class="nav-link" href="/training/">Training</a><a class="nav-link" href="/courses/">IT Courses</a><a class="nav-link" href="/contact/">Contact</a><a class="nav-cta" href="/contact/">Request Callback</a></nav></div></header>';
+          var footerHtml = '<footer class="site-footer"><div class="container footer-grid"><div class="footer-brand"><a class="brand footer-logo" href="/"><img class="brand-logo" src="/assets/images/logo-rpavault-white.webp" width="214" height="34" alt="RPAVault logo"><span class="brand-text">RPAVault</span></a><p>RPAVault is a consultancy, staffing, and enterprise automation partner.</p></div><div class="footer-col"><h3>Quick Links</h3><a href="/">Home</a><a href="/about/">About</a><a href="/contact/">Contact</a></div></div></footer>';
           
           return h('div', {},
             h('div', { dangerouslySetInnerHTML: { __html: headerHtml } }),
@@ -190,12 +192,13 @@
                 
                 statusEl.innerText = `Displaying ${history.length} active search terms`;
                 
+                const esc = (s) => String(s || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
                 tbody.innerHTML = history.map(item => {
                   return `
                     <tr style="border-bottom: 1px solid #e5e5e7; background: #ffffff;">
-                      <td style="padding: 14px 16px; font-size: 0.9rem; font-weight: 700; color: #1d1d1f;">"${item.term}"</td>
-                      <td style="padding: 14px 16px; font-size: 0.88rem; color: #86868b;">${item.date}</td>
-                      <td style="padding: 14px 16px; font-size: 0.9rem; font-weight: 800; color: #0058b0; text-align: right;">${item.frequency}</td>
+                      <td style="padding: 14px 16px; font-size: 0.9rem; font-weight: 700; color: #1d1d1f;">"${esc(item.term)}"</td>
+                      <td style="padding: 14px 16px; font-size: 0.88rem; color: #86868b;">${esc(item.date)}</td>
+                      <td style="padding: 14px 16px; font-size: 0.9rem; font-weight: 800; color: #0058b0; text-align: right;">${esc(item.frequency)}</td>
                     </tr>
                   `;
                 }).join('');
@@ -244,6 +247,13 @@
             if (e.target === guideModal) guideModal.style.display = 'none';
           });
         }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (modal.style.display === 'flex') modal.style.display = 'none';
+            if (guideModal && guideModal.style.display === 'flex') guideModal.style.display = 'none';
+          }
+        });
 
         // Observer to move the custom buttons into the Sveltia CMS sidebar
         const observer = new MutationObserver(() => {

@@ -276,9 +276,10 @@ extra_css: /assets/css/courses.css
         <div class="qz-q">Almost there — where should we send your plan?</div>
         <form id="qz-form">
           <div class="qz-field"><label for="cx-qz-name">Full Name *</label><input id="cx-qz-name" type="text" name="name" required placeholder="Your name" autocomplete="name"></div>
-          <div class="qz-field"><label for="cx-qz-email">Email *</label><input id="cx-qz-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email"></div>
-          <div class="qz-field"><label for="cx-qz-phone">Mobile / WhatsApp *</label><input id="cx-qz-phone" type="tel" name="phone" required placeholder="+91 99999 99999" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*"></div>
+          <div class="qz-field"><label for="cx-qz-email">Email *</label><input id="cx-qz-email" type="email" name="email" required placeholder="Enter your email address" autocomplete="email"></div>
+          <div class="qz-field"><label for="cx-qz-phone">Mobile / WhatsApp *</label><input id="cx-qz-phone" type="tel" name="phone" required placeholder="Enter 10-digit WhatsApp number" autocomplete="tel" inputmode="numeric" pattern="[0-9+ ]*"></div>
           <div class="qz-field"><label for="cx-qz-desc">Tell us your situation (optional)</label><textarea id="cx-qz-desc" name="description" placeholder="A few words about where you are and what you're hoping for…"></textarea></div>
+          <div class="qz-error" id="cx-qz-error" role="alert" aria-live="assertive" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:10px;"></div>
           <button type="submit" class="qz-submit">${active.cta}</button>
           <button type="button" class="qz-back" id="qz-back-final">← Back</button>
           <p class="qz-note">Our team reviews your answers and reaches out with a tailored path. No spam.</p>
@@ -322,16 +323,29 @@ extra_css: /assets/css/courses.css
       payload._webhookSent = true;
     }
 
+    const errBox = form.querySelector("#cx-qz-error");
+    if (errBox) errBox.style.display = "none";
+
     fetch(FORMSUBMIT, { method:"POST", headers:{ "Content-Type":"application/json", "Accept":"application/json" }, body: JSON.stringify(payload) })
-      .catch(()=>{})
-      .finally(()=>{
+      .then(async res => {
+        if (!res.ok) throw new Error("Submission failed");
+        const data = await res.json().catch(() => ({}));
+        if (data.success === "false" || data.success === false) throw new Error("Rejected");
         renderProgress(active.steps.length+1, active.steps.length+1);
-        body.innerHTML = `<div class="qz-done">
+        body.innerHTML = `<div class="qz-done" role="status" aria-live="polite">
           <div class="tick"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
           <div class="qz-q" style="margin-bottom:8px">Thank you!</div>
           <p class="qz-note" style="margin:0 auto;max-width:34ch">We've got your answers. Taking you to your personalized path…</p>
         </div>`;
         setTimeout(goToPath, 1600);
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = active.cta;
+        if (errBox) {
+          errBox.textContent = "Could not submit right now. Please check your connection and try again, or message us on WhatsApp (+91 9160949996).";
+          errBox.style.display = "block";
+        }
       });
   }
   document.querySelectorAll("[data-quiz]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.quiz)));

@@ -177,6 +177,38 @@ canonical_url: https://rpavault.com/switch-to-it-career/
     color: #ffffff !important;
     text-decoration: none;
     box-shadow: 0 3px 10px rgba(11, 92, 255, 0.3);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 390px) {
+    .m-header {
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+      gap: 6px;
+    }
+    .m-logo-wrap {
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+    .m-brand-logo {
+      max-width: 104px;
+      height: 28px;
+    }
+    .m-header-actions {
+      gap: 5px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+    .m-theme-btn {
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      gap: 4px;
+    }
+    .m-zoom-pill {
+      padding: 4px 8px;
+      font-size: 0.68rem;
+      gap: 4px;
+    }
   }
 
   .m-pulse-dot {
@@ -1460,6 +1492,8 @@ canonical_url: https://rpavault.com/switch-to-it-career/
           </div>
         </div>
 
+        <div id="mFormError" role="alert" aria-live="assertive" style="display:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:0.84rem;font-weight:600;margin-bottom:10px;"></div>
+
         <!-- Submit Button -->
         <button type="submit" id="mBtnSubmit" class="m-btn-submit">
           <span>Reserve Free Demo Seat 🚀</span>
@@ -2017,20 +2051,32 @@ canonical_url: https://rpavault.com/switch-to-it-career/
       const bgInput = document.querySelector("input[name='background']:checked");
       const background = bgInput ? bgInput.value : "Student";
 
+      const mFormError = document.getElementById("mFormError");
+      function showMobileFormError(msg) {
+        if (mFormError) {
+          mFormError.textContent = msg;
+          mFormError.style.display = "block";
+        }
+      }
+      if (mFormError) {
+        mFormError.style.display = "none";
+        mFormError.textContent = "";
+      }
+
       if (!name) {
-        alert("Please enter your name");
+        showMobileFormError("Please enter your full name.");
         document.getElementById("mName").focus();
         return;
       }
 
       if (!phone || phone.replace(/\D/g, '').length < 10) {
-        alert("Please enter a valid 10-digit WhatsApp number");
+        showMobileFormError("Please enter a valid 10-digit WhatsApp number.");
         document.getElementById("mPhone").focus();
         return;
       }
 
-      if (!email || !email.includes("@")) {
-        alert("Please enter a valid email address");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMobileFormError("Please enter a valid email address.");
         document.getElementById("mEmail").focus();
         return;
       }
@@ -2084,16 +2130,16 @@ canonical_url: https://rpavault.com/switch-to-it-career/
             mode: "no-cors",
             headers: { "Content-Type": "text/plain" },
             body: JSON.stringify(payload)
-          }).catch(err => console.warn("Notice: Lead dispatched asynchronously", err));
+          }).catch(() => {});
         }
         // Also dispatch to FormSubmit for instant email notification
         fetch("https://formsubmit.co/ajax/f89e890a8c606cde8e0e84b29c03a3d2", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify(payload)
-        }).catch(()=>{});
+        }).catch(() => {});
       } catch (err) {
-        console.warn("Webhook dispatch:", err);
+        // Non-blocking background dispatch
       }
 
       setTimeout(() => {

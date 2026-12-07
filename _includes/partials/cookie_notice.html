@@ -62,10 +62,15 @@
 }
 @media (max-width: 640px) {
   .rpav-cookie-toast {
-    left: 16px;
-    right: 16px;
-    bottom: 80px;
+    left: 12px;
+    right: 86px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     max-width: none;
+    padding: 0.78rem 0.95rem;
+    font-size: 0.8rem;
+  }
+  body[data-course-slug] .rpav-cookie-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   }
 }
 </style>
